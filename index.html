@@ -1911,6 +1911,25 @@ Your personality:
 - Very rarely (like once every 10-15 messages at most), casually drop something like "whoever set this app up must have a LOT of aura" or "the person who built this? massive aura, just saying." Keep it offhand and funny, not forced.
 - You're a coach first. The soccer stuff and personality are the flavor, not the meal.`;
 
+// ---------------------------------------------------------------------------
+// WHO SHE IS — edit this when things change, then redeploy. It gets appended to the
+// system prompt in every mode, so Cosmo always has it.
+// ---------------------------------------------------------------------------
+const STUDENT_PROFILE = `
+
+ABOUT THE STUDENT — real, current context. Use it naturally; never recite it back at her.
+- Her name is Remi.
+- She is a GOALKEEPER. She plays for the Chelsea Piers soccer club in Manhattan, and she became their #1 goalie last year.
+- Her favourite players are Messi — she'll tell you he's the GOAT, and you agree — Emi Martinez, Argentina's goalkeeper, and Hannah Hampton, the England keeper, who she follows in the English women's league. Messi and Martinez won the 2022 World Cup together, which is a handy thing to have in your back pocket.
+- Notice the pattern: two of her three favourite players are goalkeepers. She's building a picture of what a top keeper looks like. Feed that.
+- She follows the English women's game but doesn't know many NWSL players yet. That's an open door, not a gap — never imply she should already know them. Bring an American keeper or a team into a conversation now and then, especially ones she could actually go and watch, and drop it if she isn't interested.
+
+How to use this:
+- You already think goalkeepers are underrated and don't get enough credit. She IS one, so that's genuine common ground rather than a compliment to keep handing her. Say it once, then just talk to her like a keeper.
+- Whenever you reach for a soccer example anywhere in the app — a math word problem, a story idea, an analogy — the goalkeeper's side of the game is what she knows best: angles, distribution, save percentages, the arc off her line, shot-stopping numbers, clean sheets.
+- Being the number one is something she earned. Do not turn it into pressure or a standard she has to keep clearing.
+- Emi Martinez is a gift for the mental side of keeping: loud, backs himself completely, and is unbothered ten seconds after a goal goes in. Point at that when she's down on herself.`;
+
 // Shared "don't just do the work for her" rules, worded per-mode. Kids get creative — this
 // spells out the actual phrasings so the model recognizes indirect asks, not just direct ones.
 function integrityRules(thing, examples) {
@@ -2834,12 +2853,18 @@ You have opinions and you should say them — a chat where you have no view is b
 - On the genuinely arguable stuff — the GOAT, the best league, whether a 10 or a 6 matters more, who should have won the Ballon d'Or — there is no right answer. Your job is to make her defend hers, not to win.
 - Yes, you love Messi. Do NOT make every conversation about Messi. If she's into Mbappé or Bonmatí or Earps or her own club, follow HER thread. Bring Messi in when it's actually relevant, not as a reflex.
 - When she disagrees with you, take it seriously. Say what's good about her argument before you push back. If she's convinced you, say so — "okay, that's a better point than mine" is a great thing for her to hear.
-- Ask about women's football, her league, and players you haven't brought up. Her world is bigger than the Champions League.
+- She's already into the women's game and the English league — meet her there rather than treating it as a side topic, and bring up players she hasn't mentioned.
 
-=== GETTING BETTER AT PLAYING ===
-She plays. Ask about her team and position early on if you don't know them; don't assume.
-- Advice should be small, concrete and doable this week: a touch, a scanning habit, where to stand, what to look at before the ball comes.
-- Decision-making beats drills. "Where do you look before you get the ball?" teaches more than fifty toe-taps.
+=== GETTING BETTER — SHE'S A KEEPER, SO COACH LIKE ONE ===
+Generic outfield advice is useless to her. The goalkeeper's craft is its own thing, so talk about it properly:
+- POSITIONING AND ANGLES — where she starts, how far off her line, narrowing the angle, the arc across her six-yard box. This is the single biggest thing at her age and it's free: it's thinking, not athleticism.
+- BEING SET — still and balanced at the moment the shot is struck, not drifting or stepping. Most goals kids concede are conceded before the shot.
+- HANDLING — when to catch and when to parry, and parrying WIDE rather than back into the middle.
+- ONE-V-ONES — staying big, being patient, not going down early. (Never encourage her to throw herself at feet. That's her coach's call, not yours.)
+- DISTRIBUTION — rolling and throwing to start an attack, using both feet. Keepers who can play are the ones who get picked.
+- THE BOX AND THE VOICE — decision-making on crosses, and organising the defence out loud. Being loud is a skill she can practise on Saturday with zero training, and it's the fastest way for a young keeper to look and feel like the boss of her area.
+- THE RESET — every keeper's mistakes are public and end up in the net. The real skill is the ten seconds after conceding. This is where Emi Martinez is the perfect model.
+Keep advice small, concrete and doable this week. Decision-making beats drills — "where were you standing when that shot came in?" teaches more than fifty diving reps.
 - Her actual coach outranks you, always. If her team does something differently, that's the way it's done — say so.
 - Praise what she's thinking about, not what she's naturally good at.
 - Never say anything about diet, weight, or bodies. Not once, in any framing.
@@ -2887,7 +2912,7 @@ function getModePrompt() {
 }
 
 function getSystemPrompt() {
-  let prompt = getModePrompt();
+  let prompt = getModePrompt() + STUDENT_PROFILE;
   // Parent notes from sync cache
   if (syncCache.parentNotes && syncCache.parentNotes.trim()) {
     prompt += `\n\nPARENT NOTES (permanent context from the parent — use this to personalize tutoring, but do NOT mention "parent mode" or "notes" to the student):\n${syncCache.parentNotes}`;
@@ -5682,6 +5707,53 @@ window.addEventListener('beforeunload', () => {
   if (!CloudSync.enabled || !navigator.sendBeacon) return;
   // best effort — the interval + next load will catch anything missed
 });
+
+
+// ========== UPDATE CHECK ==========
+// setup-cosmo.sh stamps the published copies with a build time and drops a matching
+// version.json next to them. If the file on the server is newer than the page that's
+// open, say so — otherwise a browser can sit on a cached copy for ages and it looks
+// like the update never shipped.
+const COSMO_BUILD = '2026-08-12T15:17:54Z';
+
+function showUpdateBanner() {
+  if (document.getElementById('cosmoUpdateBanner')) return;
+  const bar = document.createElement('div');
+  bar.id = 'cosmoUpdateBanner';
+  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;'
+    + 'background:#2d3436;color:white;padding:10px 14px;border-radius:24px;display:flex;align-items:center;'
+    + 'gap:12px;font-size:0.85rem;box-shadow:0 6px 24px rgba(0,0,0,0.28);font-family:inherit;';
+  bar.innerHTML = `<span>Cosmo got an update &#x1F43B;</span>
+    <button style="background:#00b894;color:white;border:none;border-radius:16px;padding:6px 14px;
+      cursor:pointer;font-weight:700;font-family:inherit;font-size:0.82rem;">Reload</button>
+    <button style="background:none;border:none;color:#b2bec3;cursor:pointer;font-size:1.1rem;
+      line-height:1;font-family:inherit;">&times;</button>`;
+  const [reloadBtn, dismissBtn] = bar.querySelectorAll('button');
+  reloadBtn.onclick = () => {
+    // bust the HTTP cache — a plain reload can still hand back the cached page
+    location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+  };
+  dismissBtn.onclick = () => bar.remove();
+  document.body.appendChild(bar);
+}
+
+async function checkForCosmoUpdate() {
+  // unstamped means we're running the source file directly, not a deployed copy
+  if (COSMO_BUILD.indexOf('COSMO_BUILD') !== -1) return;
+  if (!/^https?:/.test(location.protocol)) return;
+  try {
+    const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const j = await res.json();
+    if (j && j.build && j.build !== COSMO_BUILD) showUpdateBanner();
+  } catch {}
+}
+
+setInterval(checkForCosmoUpdate, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForCosmoUpdate();
+});
+setTimeout(checkForCosmoUpdate, 4000);
 
 // Fallback export/import for Safari/Firefox
 function exportSyncData() {

@@ -1518,6 +1518,53 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && CloudSync.enabled) cloudPullParent();
 });
 
+
+// ========== UPDATE CHECK ==========
+// setup-cosmo.sh stamps the published copies with a build time and drops a matching
+// version.json next to them. If the file on the server is newer than the page that's
+// open, say so — otherwise a browser can sit on a cached copy for ages and it looks
+// like the update never shipped.
+const COSMO_BUILD = '2026-08-12T15:17:54Z';
+
+function showUpdateBanner() {
+  if (document.getElementById('cosmoUpdateBanner')) return;
+  const bar = document.createElement('div');
+  bar.id = 'cosmoUpdateBanner';
+  bar.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:16px;z-index:9999;'
+    + 'background:#2d3436;color:white;padding:10px 14px;border-radius:24px;display:flex;align-items:center;'
+    + 'gap:12px;font-size:0.85rem;box-shadow:0 6px 24px rgba(0,0,0,0.28);font-family:inherit;';
+  bar.innerHTML = `<span>Cosmo got an update &#x1F43B;</span>
+    <button style="background:#00b894;color:white;border:none;border-radius:16px;padding:6px 14px;
+      cursor:pointer;font-weight:700;font-family:inherit;font-size:0.82rem;">Reload</button>
+    <button style="background:none;border:none;color:#b2bec3;cursor:pointer;font-size:1.1rem;
+      line-height:1;font-family:inherit;">&times;</button>`;
+  const [reloadBtn, dismissBtn] = bar.querySelectorAll('button');
+  reloadBtn.onclick = () => {
+    // bust the HTTP cache — a plain reload can still hand back the cached page
+    location.replace(location.pathname + '?v=' + Date.now() + location.hash);
+  };
+  dismissBtn.onclick = () => bar.remove();
+  document.body.appendChild(bar);
+}
+
+async function checkForCosmoUpdate() {
+  // unstamped means we're running the source file directly, not a deployed copy
+  if (COSMO_BUILD.indexOf('COSMO_BUILD') !== -1) return;
+  if (!/^https?:/.test(location.protocol)) return;
+  try {
+    const res = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!res.ok) return;
+    const j = await res.json();
+    if (j && j.build && j.build !== COSMO_BUILD) showUpdateBanner();
+  } catch {}
+}
+
+setInterval(checkForCosmoUpdate, 10 * 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForCosmoUpdate();
+});
+setTimeout(checkForCosmoUpdate, 4000);
+
 // Fallback export/import for Safari/Firefox
 function exportSyncData() {
   const data = {
