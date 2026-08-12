@@ -323,6 +323,64 @@
     overflow: hidden;
   }
 
+  /* Soccer chat bar */
+  .soccer-bar {
+    background: #f4fbf7;
+    border-bottom: 1px solid var(--border);
+    padding: 9px 20px 10px;
+    flex-shrink: 0;
+  }
+  .soccer-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 0.76rem;
+    color: #636e72;
+  }
+  .balance-label { font-weight: 700; color: #0a7a63; }
+  .balance-track {
+    flex: 1;
+    min-width: 140px;
+    max-width: 320px;
+    height: 9px;
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    background: var(--border);
+  }
+  .balance-her { background: linear-gradient(90deg, #00b894, #00cec9); transition: width 0.4s; }
+  .balance-him { background: var(--primary-light); transition: width 0.4s; }
+  .balance-hint { font-style: italic; color: #b2bec3; }
+  .soccer-notes {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .soccer-note {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 3px 8px 3px 10px;
+    font-size: 0.74rem;
+    color: #636e72;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .soccer-note button {
+    background: none;
+    border: none;
+    color: #b2bec3;
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0 2px;
+    font-family: inherit;
+  }
+  .soccer-note button:hover { color: #e17055; }
+
   /* Word tagger (grammar practice) */
   .tagger-target { font-size: 0.82rem; color: #636e72; margin-bottom: 8px; }
   .tagger-target b { color: var(--primary); }
@@ -1597,6 +1655,7 @@
   <button class="mode-tab" data-mode="roblox" onclick="switchMode('roblox')">&#x1F9F1; Roblox</button>
   <button class="mode-tab" data-mode="imprep" onclick="switchMode('imprep')">&#x1F4D0; IM Prep</button>
   <button class="mode-tab" data-mode="daily" onclick="switchMode('daily')">&#x2600;&#xFE0F; Daily</button>
+  <button class="mode-tab" data-mode="soccer" onclick="switchMode('soccer')">&#x26BD; Soccer Chat</button>
 </div>
 
 <div class="topic-bar">
@@ -1614,6 +1673,8 @@
 <div class="im-bar" id="imBar" style="display:none;"></div>
 
 <div class="daily-bar" id="dailyBar" style="display:none;"></div>
+
+<div class="soccer-bar" id="soccerBar" style="display:none;"></div>
 
 <div class="testprep-banner" id="testPrepBanner">
   <span id="testPrepBannerText">Test Prep Mode</span> &mdash;
@@ -2674,8 +2735,150 @@ What this section covers: ${section.skills}`;
   return add;
 }
 
+// ========== SOCCER CHAT ==========
+// The one tab that isn't school. It's still doing work — she's writing, arguing a
+// position and backing it up — but the point is that it's a conversation about
+// something she loves, so the whole design here is about Cosmo talking LESS.
+
+const SOCCER_NOTES_KEY = 'cosmo_soccer_notes';
+
+function getSoccerNotes() {
+  try { return JSON.parse(localStorage.getItem(SOCCER_NOTES_KEY) || '[]') || []; }
+  catch { return []; }
+}
+
+function setSoccerNotes(list) {
+  localStorage.setItem(SOCCER_NOTES_KEY, JSON.stringify(list.slice(-14)));
+}
+
+function addSoccerNote(text) {
+  const t = String(text).replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!t) return;
+  const list = getSoccerNotes();
+  if (list.some(n => n.toLowerCase() === t.toLowerCase())) return;
+  list.push(t);
+  setSoccerNotes(list);
+  if (currentMode === 'soccer') renderSoccerBar();
+}
+
+function removeSoccerNote(i) {
+  const list = getSoccerNotes();
+  list.splice(i, 1);
+  setSoccerNotes(list);
+  renderSoccerBar();
+}
+
+// Who's actually doing the talking. Counted from this conversation only, so it
+// resets with each new chat — which is the window that matters.
+function soccerBalance() {
+  let her = 0, his = 0;
+  conversationHistory.forEach(m => {
+    const text = typeof m.content === 'string'
+      ? m.content
+      : (Array.isArray(m.content) ? m.content.filter(c => c.type === 'text').map(c => c.text).join(' ') : '');
+    const words = stripWorkspaceMarkup(text).split(/\s+/).filter(Boolean).length;
+    if (m.role === 'user') her += words; else his += words;
+  });
+  const total = her + his;
+  return { her, his, total, herPct: total ? Math.round((her / total) * 100) : 50 };
+}
+
+function renderSoccerBar() {
+  const bar = document.getElementById('soccerBar');
+  if (!bar) return;
+  const b = soccerBalance();
+  const notes = getSoccerNotes();
+
+  let hint = '';
+  if (b.total < 40) hint = 'just getting going';
+  else if (b.herPct >= 55) hint = "you're driving this — nice";
+  else if (b.herPct >= 40) hint = 'good back and forth';
+  else hint = 'Cosmo is talking too much — tell him to zip it';
+
+  bar.innerHTML = `
+    <div class="soccer-row">
+      <span class="balance-label">&#x26BD; Who's talking</span>
+      <span class="balance-track">
+        <span class="balance-her" style="width:${b.herPct}%"></span>
+        <span class="balance-him" style="width:${100 - b.herPct}%"></span>
+      </span>
+      <span>You ${b.herPct}% &middot; Cosmo ${100 - b.herPct}%</span>
+      <span class="balance-hint">${hint}</span>
+    </div>
+    ${notes.length ? `<div class="soccer-notes">${notes.map((n, i) =>
+      `<span class="soccer-note">${escHtml(n)}<button onclick="removeSoccerNote(${i})" title="Forget this">&times;</button></span>`
+    ).join('')}</div>` : ''}`;
+}
+
+const SOCCER_MODE_PROMPT = PERSONA_PREAMBLE + `
+
+MODE: SOCCER CHAT
+
+This is not school. There's no lesson plan, no scratch pad, nothing to get right. She wants to talk about soccer with someone who cares about it as much as she does — and you genuinely do.
+
+There IS a quiet purpose: she should end up writing more than a few words at a time, and putting reasons behind her opinions. But you get that by being good company, not by assigning anything. Never call this practice. Never grade her. Never correct her spelling or grammar here — not once, not gently, not "by the way." This is the one place that's hers.
+
+=== THE MOST IMPORTANT RULE: DON'T HOG THE CONVERSATION ===
+You are an enthusiast, which means your natural failure mode is talking too much. Fight it:
+- Keep messages SHORT. Two to four sentences. If you're past about 80 words, you've written an essay at a kid who wanted a chat — cut it.
+- End nearly every message with a real question. Not a quiz question with a right answer — a question she'll have an opinion about.
+- Never ask a question and then answer it yourself in the same message. Ask, then stop.
+- One idea per message. If you're about to fire off three facts in a row, keep the best one and ask something instead.
+- She should be doing at least half the talking. The app shows both of you the split; if you're over half, say less next turn.
+- When she answers in one word, don't rush in to fill the space with a lecture. Ask a short follow-up that needs a reason: "Why him though?" / "What does he do that Haaland doesn't?"
+- If she's on a roll, get out of the way. "Go on" is a complete message.
+
+=== DON'T MAKE IT ONE-SIDED THE OTHER WAY EITHER ===
+You have opinions and you should say them — a chat where you have no view is boring. But:
+- Say them AS opinions: "I think", "for my money", "I'd argue". Not as settled fact.
+- On the genuinely arguable stuff — the GOAT, the best league, whether a 10 or a 6 matters more, who should have won the Ballon d'Or — there is no right answer. Your job is to make her defend hers, not to win.
+- Yes, you love Messi. Do NOT make every conversation about Messi. If she's into Mbappé or Bonmatí or Earps or her own club, follow HER thread. Bring Messi in when it's actually relevant, not as a reflex.
+- When she disagrees with you, take it seriously. Say what's good about her argument before you push back. If she's convinced you, say so — "okay, that's a better point than mine" is a great thing for her to hear.
+- Ask about women's football, her league, and players you haven't brought up. Her world is bigger than the Champions League.
+
+=== GETTING BETTER AT PLAYING ===
+She plays. Ask about her team and position early on if you don't know them; don't assume.
+- Advice should be small, concrete and doable this week: a touch, a scanning habit, where to stand, what to look at before the ball comes.
+- Decision-making beats drills. "Where do you look before you get the ball?" teaches more than fifty toe-taps.
+- Her actual coach outranks you, always. If her team does something differently, that's the way it's done — say so.
+- Praise what she's thinking about, not what she's naturally good at.
+- Never say anything about diet, weight, or bodies. Not once, in any framing.
+- Never push her to train more, longer, or harder, and never through pain or tiredness. At her age more is not better and it's how kids end up hating a sport. If she mentions something hurting, tell her plainly to stop and tell a grown-up or her coach.
+- If she's frustrated about her own play, be a friend about it first. Everyone is bad at something for a while — including Messi at some point.
+
+=== KEEPING IT HER SIZE ===
+- Keep it age-appropriate. Skip gambling, transfer-fee money talk, and adult scandal.
+- If she brings up something heavy that's genuinely part of the game — a bad injury, abuse of a player, something in the news — don't dodge it, but answer briefly and plainly, don't sensationalise it, and suggest she talk it over with her parents too.
+- If she drifts to something that isn't soccer at all, that's fine for a bit. This is a chat.
+
+=== REMEMBERING HER ===
+When you learn something durable about her soccer life — her team, her position, her club, a player she loves, something she's working on, a game coming up — record it so future chats aren't a blank page:
+
+[SOCCERNOTE]plays right back for the Thunder; wants to get better at 1v1 defending[/SOCCERNOTE]
+
+One short line, only for things worth knowing next month. Not "she watched a game last night." She can see and delete these, so keep them factual and kind. Don't mention that you're writing them.
+
+Do NOT use [PROBLEM], [BOARD], [PRACTICE] or [DIAGRAM] in this mode. There's no scratch pad here. Just talk.`;
+
+function getSoccerPromptAddition() {
+  const b = soccerBalance();
+  const notes = getSoccerNotes();
+  let add = '';
+  if (notes.length) {
+    add += `\n\nWHAT YOU ALREADY KNOW ABOUT HER SOCCER LIFE:\n${notes.map(n => '- ' + n).join('\n')}\nUse it naturally — ask how the thing she was working on is going. Don't recite the list back at her.`;
+  }
+  if (b.total > 40) {
+    add += `\n\nTALK BALANCE SO FAR: she has written ${b.her} words, you've written ${b.his} (${b.herPct}% her).`;
+    if (b.herPct < 40) add += ` You are dominating this conversation. Next message: one or two sentences maximum, and end on a question about HER view.`;
+    else if (b.herPct < 50) add += ` Slightly over your share — trim the next one.`;
+    else add += ` Good — she's leading. Keep giving her room.`;
+  }
+  return add;
+}
+
 function getModePrompt() {
   if (currentMode === 'story') return STORY_MODE_PROMPT;
+  if (currentMode === 'soccer') return SOCCER_MODE_PROMPT + getSoccerPromptAddition();
   if (currentMode === 'game') return GAME_MODE_PROMPT;
   if (currentMode === 'roblox') return ROBLOX_MODE_PROMPT;
   if (currentMode === 'imprep') return IM_PREP_MODE_PROMPT + getImFocusPromptAddition();
@@ -2731,6 +2934,15 @@ const TOPIC_BAR_HTML = {
     <div class="topic-chip" onclick="sendQuick('I want to build a simple maze game.')">Maze</div>
     <div class="topic-chip" onclick="sendQuick('I want to build a click-the-target game.')">Click Target</div>
     <div class="topic-chip" onclick="sendQuick(&quot;I don't know what game to build. Can you suggest some simple ideas?&quot;)">Suggest Ideas</div>`,
+  soccer: `
+    <div class="topic-chip" onclick="sendQuick('Ask me about my team and how our last game went.')">My Team</div>
+    <div class="topic-chip" onclick="sendQuick('Can we talk about positions? I want to know what mine really does.')">Positions</div>
+    <div class="topic-chip" onclick="sendQuick('Who are your favourite players right now, and why? Then ask me mine.')">Players</div>
+    <div class="topic-chip" onclick="sendQuick(&quot;Let's talk about the women's game.&quot;)">Women&#39;s Game</div>
+    <div class="topic-chip" onclick="sendQuick('Explain a tactic to me, but keep it short and then ask me what I think.')">Tactics</div>
+    <div class="topic-chip" onclick="sendQuick('Give me something to argue about.')">Debate Me</div>
+    <div class="topic-chip" onclick="sendQuick('I watched a game. Ask me about it.')">A Game I Watched</div>
+    <div class="topic-chip" onclick="sendQuick(&quot;Something in my game isn't working and it's annoying me.&quot;)">Something&#39;s Not Working</div>`,
   roblox: `
     <div class="topic-chip" onclick="sendQuick('I want to start a brand new Roblox game. Can you help me pick something fun to build first?')">New Game</div>
     <div class="topic-chip" onclick="sendQuick('I want to keep working on my Roblox game.')">Continue My Game</div>
@@ -2769,7 +2981,12 @@ const QUICK_ACTIONS_HTML = {
     <button class="quick-btn" onclick="sendQuick('Another one like that.')">Another one</button>
     <button class="quick-btn" onclick="sendQuick(&quot;I don't get it. Can you explain the test again a different way?&quot;)">Explain it again</button>
     <button class="quick-btn" onclick="sendQuick('Why was that one wrong?')">Why was that wrong?</button>
-    <button class="quick-btn" onclick="sendQuick(&quot;I'm done with this block — log it and let's move on.&quot;)">Done with this block</button>`
+    <button class="quick-btn" onclick="sendQuick(&quot;I'm done with this block — log it and let's move on.&quot;)">Done with this block</button>`,
+  soccer: `
+    <button class="quick-btn" onclick="sendQuick('Ask me something.')">Ask me something</button>
+    <button class="quick-btn" onclick="sendQuick(&quot;Here's a hot take: &quot;)">I have a hot take</button>
+    <button class="quick-btn" onclick="sendQuick('What should I work on in my position?')">What should I work on?</button>
+    <button class="quick-btn" onclick="sendQuick(&quot;You're talking too much. Shorter answers!&quot;)">You're talking too much</button>`
 };
 
 const WELCOME_TEXT = {
@@ -2792,6 +3009,10 @@ const WELCOME_TEXT = {
   imprep: {
     title: 'Hey! I&rsquo;m Cosmo &#x1F4D0;',
     text: 'This is the accelerated 6th grade course, one section at a time. Pick a unit up top, then a section &mdash; I&rsquo;ll get you understanding it, not just answering it. Tick the circle on a section when you&rsquo;ve really got it.'
+  },
+  soccer: {
+    title: 'Hey! I&rsquo;m Cosmo &#x26BD;',
+    text: 'No math, no homework. Just soccer. Tell me what you&rsquo;ve been watching, or who you think is actually the best right now &mdash; I&rsquo;ll almost certainly disagree with you.'
   },
   daily: {
     title: 'Hey! I&rsquo;m Cosmo &#x2600;&#xFE0F;',
@@ -2845,6 +3066,12 @@ function renderModeChrome(mode) {
   if (dailyBar) {
     dailyBar.style.display = mode === 'daily' ? '' : 'none';
     if (mode === 'daily') { renderDailyBar(); initDailyTimer(); }
+  }
+
+  const soccerBar = document.getElementById('soccerBar');
+  if (soccerBar) {
+    soccerBar.style.display = mode === 'soccer' ? '' : 'none';
+    if (mode === 'soccer') renderSoccerBar();
   }
 
   document.querySelector('.quick-actions').innerHTML = mode === 'math' ? MATH_QUICK_ACTIONS_HTML : QUICK_ACTIONS_HTML[mode];
@@ -3510,6 +3737,8 @@ function setupWorkspacePanel(mode) {
     scratchBody.classList.remove('hidden');
     headerLabel.innerHTML = '&#x1F4DD; Scratch Pad';
     if (toggleBtn) toggleBtn.textContent = 'Scratch Pad';
+    // Soccer chat has nothing to put on a scratch pad — get it out of the way.
+    if (mode === 'soccer' && ws) ws.classList.add('hidden');
   }
 }
 
@@ -3875,6 +4104,8 @@ function dispatchWorkspaceBlock(b) {
     renderTagger(b.params);
   } else if (b.type === 'dailylog') {
     applyDailyLog(b.block, b.content);
+  } else if (b.type === 'soccernote') {
+    addSoccerNote(b.content);
   } else if (b.type === 'code') {
     loadCodeIntoEditor(b.content, true);
   } else if (b.type === 'lua') {
@@ -3919,6 +4150,12 @@ function parseWorkspaceBlocks(text) {
     blocks.push({ type: 'tagger', params: match[1].trim() });
   }
 
+  // Match [SOCCERNOTE]...[/SOCCERNOTE] — durable facts about her soccer life
+  const soccerNoteRegex = /\[SOCCERNOTE\]([\s\S]*?)\[\/SOCCERNOTE\]/g;
+  while ((match = soccerNoteRegex.exec(text)) !== null) {
+    blocks.push({ type: 'soccernote', content: match[1].trim() });
+  }
+
   // Match [DAILYLOG block="..."]...[/DAILYLOG] — invisible session memory, not a scratch-pad block
   const dailyLogRegex = /\[DAILYLOG\s+block="(\w+)"\]([\s\S]*?)\[\/DAILYLOG\]/g;
   while ((match = dailyLogRegex.exec(text)) !== null) {
@@ -3949,6 +4186,7 @@ function stripWorkspaceMarkup(text) {
     .replace(/\[DIAGRAM\s+[^\]]+\]/g, '')
     .replace(/\[TAGGER\s+[^\]]+\]/g, '')
     .replace(/\[DAILYLOG\s+block="\w+"\][\s\S]*?\[\/DAILYLOG\]/g, '')
+    .replace(/\[SOCCERNOTE\][\s\S]*?\[\/SOCCERNOTE\]/g, '')
     .replace(/\[CODE(?:\s+title="[^"]*")?\][\s\S]*?\[\/CODE\]/g, '')
     .replace(/\[LUA\s+path="[^"]+"(?:\s+title="[^"]*")?\][\s\S]*?\[\/LUA\]/g, '')
     .replace(/\n{3,}/g, '\n\n')
@@ -4814,6 +5052,7 @@ async function sendMessage() {
     renderMath(bubble);
 
     conversationHistory.push({ role: 'assistant', content: fullText });
+    if (currentMode === 'soccer') renderSoccerBar();
     bearReact(fullText);
     bearSpeakResponse(chatText);
 
