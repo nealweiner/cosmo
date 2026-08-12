@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cosmo Parent Portal</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --primary: #e17055;
+    --primary-light: #fdcb6e;
+    --secondary: #00b894;
+    --bg: #fef9f4;
+    --card-bg: #ffffff;
+    --text: #2d3436;
+    --text-light: #636e72;
+    --border: #dfe6e9;
+    --shadow: rgba(225, 112, 85, 0.12);
+    --user-bubble: #e17055;
+    --user-text: #ffffff;
+    --bot-bubble: #f0f0f7;
+    --bot-text: #2d3436;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 10px var(--shadow);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .header h1 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .header-buttons {
+    display: flex;
+    gap: 8px;
+  }
+
+  .header-btn {
+    background: rgba(255,255,255,0.2);
+    border: none;
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: background 0.2s;
+  }
+
+  .header-btn:hover { background: rgba(255,255,255,0.3); }
+
+  /* Main content */
+  .main-content {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Section cards */
+  .section-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 2px 12px var(--shadow);
+  }
+
+  .section-card h2 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-icon {
+    font-size: 1.3rem;
+  }
+
+  /* Notes section */
+  .notes-textarea {
+    width: 100%;
+    min-height: 120px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    line-height: 1.6;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .notes-textarea:focus {
+    border-color: var(--primary);
+  }
+
+  .notes-textarea::placeholder {
+    color: #b2bec3;
+  }
+
+  .save-notes-btn {
+    margin-top: 12px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    font-weight: 600;
+    transition: opacity 0.2s;
+  }
+
+  .save-notes-btn:hover { opacity: 0.9; }
+  .save-notes-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .notes-status {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 0.85rem;
+    color: var(--secondary);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .notes-status.visible { opacity: 1; }
+
+  /* Upload zone */
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 32px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg);
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--primary);
+    background: rgba(225, 112, 85, 0.05);
+  }
+
+  .upload-zone .zone-icon {
+    font-size: 2rem;
+    margin-bottom: 8px;
+  }
+
+  .upload-zone p {
+    color: var(--text-light);
+    font-size: 0.9rem;
+  }
+
+  .upload-zone .subtext {
+    font-size: 0.8rem;
+    color: #b2bec3;
+    margin-top: 4px;
+  }
+
+  /* Preview grid */
+  .preview-grid {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .preview-grid:empty { display: none; }
+
+  .preview-item {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--border);
+    background: #f8f9fa;
+  }
+
+  .preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .preview-item .pdf-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 0.75rem;
+    color: var(--text-light);
+    text-align: center;
+    padding: 4px;
+    word-break: break-word;
+  }
+
+  .preview-remove {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    color: white;
+    border: none;
+    cursor: pointer;
+    font-size: 0.65rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+
+  .analyze-btn {
+    margin-top: 14px;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    font-weight: 600;
+    transition: opacity 0.2s;
+    display: none;
+  }
+
+  .analyze-btn.visible { display: inline-block; }
+  .analyze-btn:hover { opacity: 0.9; }
+  .analyze-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* Analysis result */
+  .analysis-result {
+    margin-top: 16px;
+    padding: 16px;
+    background: var(--bg);
+    border-radius: 12px;
+    border-left: 4px solid var(--primary);
+    font-size: 0.93rem;
+    line-height: 1.6;
+    display: none;
+  }
+
+  .analysis-result.visible { display: block; }
+
+  .analysis-result p { margin-bottom: 8px; }
+  .analysis-result p:last-child { margin-bottom: 0; }
+  .analysis-result strong { font-weight: 600; }
+  .analysis-result ul, .analysis-result ol { margin-left: 20px; margin-bottom: 8px; }
+
+  .analysis-actions {
+    margin-top: 12px;
+    display: flex;
+    gap: 10px;
+  }
+
+  .analysis-actions button {
+    padding: 8px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: inherit;
+    font-weight: 500;
+    transition: opacity 0.2s;
+  }
+
+  .btn-save-insight {
+    background: var(--secondary);
+    color: white;
+  }
+
+  .btn-discard {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border) !important;
+  }
+
+  /* Insight cards */
+  .insight-card {
+    background: var(--card-bg);
+    border-left: 4px solid var(--primary-light);
+    border-radius: 0 12px 12px 0;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 6px rgba(0,0,0,0.05);
+    position: relative;
+  }
+
+  .insight-date {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    margin-bottom: 8px;
+  }
+
+  .insight-text {
+    font-size: 0.93rem;
+    line-height: 1.6;
+  }
+
+  .insight-text p { margin-bottom: 6px; }
+  .insight-text p:last-child { margin-bottom: 0; }
+  .insight-text strong { font-weight: 600; }
+  .insight-text ul, .insight-text ol { margin-left: 20px; margin-bottom: 6px; }
+
+  .insight-remove {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: none;
+    border: none;
+    color: #b2bec3;
+    cursor: pointer;
+    font-size: 1rem;
+    padding: 4px;
+    transition: color 0.2s;
+  }
+
+  .insight-remove:hover { color: var(--primary); }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px;
+    color: var(--text-light);
+    font-size: 0.9rem;
+  }
+
+  /* Study Time */
+  .study-time-summary {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .study-time-stat {
+    flex: 1;
+    text-align: center;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 14px 8px;
+  }
+
+  .study-time-value {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--primary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .study-time-label {
+    font-size: 0.72rem;
+    color: var(--text-light);
+    margin-top: 2px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .study-time-days {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .study-time-day-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.85rem;
+  }
+
+  .study-time-day-label {
+    width: 56px;
+    color: var(--text-light);
+    flex-shrink: 0;
+  }
+
+  .study-time-bar-track {
+    flex: 1;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .study-time-bar-fill {
+    display: block;
+    height: 100%;
+    background: linear-gradient(135deg, var(--primary), var(--primary-light));
+    border-radius: 4px;
+  }
+
+  .study-time-day-value {
+    width: 56px;
+    text-align: right;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+  }
+
+  /* Daily practice */
+  .dp-empty { color: var(--text-light); font-size: 0.88rem; }
+  .dp-ladder { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+  .dp-rung {
+    font-size: 0.74rem;
+    padding: 3px 9px;
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--text-light);
+    border: 1px solid var(--border);
+  }
+  .dp-rung.passed { background: rgba(0,184,148,0.14); border-color: rgba(0,184,148,0.5); color: #0a7a63; }
+  .dp-rung.current { background: var(--primary); border-color: var(--primary); color: white; font-weight: 700; }
+
+  .dp-sub {
+    font-size: 0.75rem;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    font-weight: 700;
+    margin: 22px 0 10px;
+  }
+
+  .dp-day {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    background: white;
+  }
+  .dp-day.dp-today { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(108,92,231,0.09); }
+  .dp-day-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+  }
+  .dp-date { font-weight: 700; font-size: 0.92rem; }
+  .dp-total { font-size: 0.78rem; color: var(--text-light); margin-left: auto; font-variant-numeric: tabular-nums; }
+  .dp-pill {
+    font-size: 0.72rem;
+    padding: 2px 9px;
+    border-radius: 11px;
+    background: var(--bg);
+    color: var(--text-light);
+    border: 1px solid var(--border);
+    font-variant-numeric: tabular-nums;
+  }
+  .dp-pill.done { background: rgba(0,184,148,0.14); border-color: rgba(0,184,148,0.45); color: #0a7a63; }
+  .dp-pill.skipped { opacity: 0.5; }
+  .dp-notes { display: flex; flex-direction: column; gap: 6px; }
+  .dp-note { font-size: 0.85rem; line-height: 1.45; display: flex; gap: 8px; }
+  .dp-note-k {
+    flex-shrink: 0;
+    width: 62px;
+    color: var(--primary);
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding-top: 2px;
+  }
+
+  .dp-unit-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.82rem;
+    margin-bottom: 7px;
+  }
+  .dp-unit-label { width: 172px; flex-shrink: 0; color: var(--text); }
+  .dp-unit-label.current { color: var(--primary); font-weight: 700; }
+  .dp-unit-count { width: 42px; text-align: right; color: var(--text-light); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+
+  @media (max-width: 640px) {
+    .dp-unit-label { width: 118px; font-size: 0.78rem; }
+    .dp-note-k { width: 52px; }
+  }
+
+  /* Chat history layout */
+  .chat-history-container {
+    display: flex;
+    gap: 0;
+    min-height: 400px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .transcript-list-panel {
+    width: 40%;
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    max-height: 500px;
+    background: #fafafa;
+  }
+
+  .transcript-detail-panel {
+    width: 60%;
+    overflow-y: auto;
+    max-height: 500px;
+    background: var(--card-bg);
+  }
+
+  .transcript-group-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 10px 14px 4px;
+    background: #fafafa;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .transcript-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid #f0f0f0;
+    transition: background 0.15s;
+  }
+
+  .transcript-item:hover { background: rgba(225, 112, 85, 0.06); }
+  .transcript-item.active { background: rgba(225, 112, 85, 0.12); }
+
+  .transcript-item-time {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    margin-bottom: 2px;
+  }
+
+  .transcript-item-preview {
+    font-size: 0.85rem;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .transcript-empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-light);
+    font-size: 0.9rem;
+  }
+
+  .transcript-detail-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: var(--text-light);
+    font-size: 0.9rem;
+    padding: 40px;
+    text-align: center;
+  }
+
+  /* Transcript chat bubbles */
+  .transcript-messages {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .transcript-msg {
+    max-width: 85%;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .transcript-msg.user {
+    align-self: flex-end;
+  }
+
+  .transcript-msg.assistant {
+    align-self: flex-start;
+  }
+
+  .transcript-msg-bubble {
+    padding: 10px 14px;
+    border-radius: 16px;
+    line-height: 1.5;
+    font-size: 0.9rem;
+    word-wrap: break-word;
+  }
+
+  .transcript-msg.user .transcript-msg-bubble {
+    background: var(--user-bubble);
+    color: var(--user-text);
+    border-bottom-right-radius: 4px;
+  }
+
+  .transcript-msg.assistant .transcript-msg-bubble {
+    background: var(--bot-bubble);
+    color: var(--bot-text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .transcript-msg-bubble p { margin-bottom: 6px; }
+  .transcript-msg-bubble p:last-child { margin-bottom: 0; }
+  .transcript-msg-bubble strong { font-weight: 600; }
+  .transcript-msg-bubble ul, .transcript-msg-bubble ol { margin-left: 20px; margin-bottom: 6px; }
+
+  .transcript-date-header {
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--text-light);
+    padding: 8px 0;
+    font-weight: 500;
+  }
+
+  /* Back button for mobile */
+  .back-btn {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--primary);
+    font-size: 0.9rem;
+    cursor: pointer;
+    padding: 10px 14px;
+    font-family: inherit;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+    width: 100%;
+    text-align: left;
+  }
+
+  /* Modal overlay */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    width: 90%;
+    max-width: 440px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+  }
+
+  .modal h2 {
+    margin-bottom: 16px;
+    font-size: 1.2rem;
+    color: var(--primary);
+  }
+
+  .modal label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+
+  .modal input, .modal select {
+    width: 100%;
+    padding: 10px 14px;
+    border: 2px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+    outline: none;
+    font-family: inherit;
+  }
+
+  .modal input:focus, .modal select:focus {
+    border-color: var(--primary);
+  }
+
+  .modal-buttons {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .modal-btn {
+    padding: 8px 20px;
+    border-radius: 10px;
+    border: none;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+
+  .modal-btn.primary {
+    background: var(--primary);
+    color: white;
+  }
+
+  .modal-btn.primary:hover { opacity: 0.9; }
+
+  .modal-btn.secondary {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .sync-status-block {
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 10px;
+  }
+
+  .sync-connected {
+    color: var(--secondary);
+    font-weight: 600;
+  }
+
+  .sync-last-update {
+    font-size: 0.8rem;
+    color: var(--text-light);
+    margin-top: 6px;
+  }
+
+  /* Loading spinner */
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* Mobile responsive */
+  @media (max-width: 700px) {
+    .main-content {
+      padding: 14px;
+    }
+
+    .section-card {
+      padding: 18px;
+    }
+
+    .header h1 {
+      font-size: 1.1rem;
+    }
+
+    /* Chat history stacks vertically */
+    .chat-history-container {
+      flex-direction: column;
+      min-height: auto;
+    }
+
+    .transcript-list-panel {
+      width: 100%;
+      border-right: none;
+      border-bottom: 1px solid var(--border);
+      max-height: 300px;
+    }
+
+    .transcript-detail-panel {
+      width: 100%;
+      max-height: 400px;
+    }
+
+    .transcript-list-panel.hidden-mobile { display: none; }
+    .transcript-detail-panel.hidden-mobile { display: none; }
+    .back-btn.visible { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>Cosmo Parent Portal</h1>
+  <div class="header-buttons">
+    <button class="header-btn" id="syncBtn" onclick="openSyncModal()">Sync</button>
+    <button class="header-btn" onclick="openSettings()">Settings</button>
+  </div>
+</div>
+
+<!-- Main scrollable content -->
+<div class="main-content">
+
+  <!-- Notes for Cosmo -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4DD;</span> Notes for Cosmo</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Leave guidance for the AI tutor. These notes are included in Cosmo's system prompt so it can adapt to your child's needs.
+    </p>
+    <textarea
+      id="parentNotes"
+      class="notes-textarea"
+      placeholder="Example: My child is working on long division and sometimes gets confused by remainders. Please be patient and use visual examples. They have a test on fractions next week."
+    ></textarea>
+    <div>
+      <button class="save-notes-btn" onclick="saveNotes()">Save Notes</button>
+      <span class="notes-status" id="notesStatus">Saved!</span>
+    </div>
+  </div>
+
+  <!-- Study Time -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x23F1;&#xFE0F;</span> Study Time</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Time actively spent in Cosmo &mdash; the clock pauses automatically when they step away, so this reflects real engaged time.
+    </p>
+    <div class="study-time-summary">
+      <div class="study-time-stat">
+        <div class="study-time-value" id="studyTimeToday">0:00</div>
+        <div class="study-time-label">Today</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value" id="studyTimeWeek">0:00</div>
+        <div class="study-time-label">Last 7 Days</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value" id="studyTimeTotal">0:00</div>
+        <div class="study-time-label">All Time</div>
+      </div>
+    </div>
+    <div class="study-time-days" id="studyTimeDays"></div>
+  </div>
+
+  <!-- Daily Practice -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x2600;&#xFE0F;</span> Daily Practice</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Grammar, math and writing &mdash; what she actually did each day, with Cosmo's own end-of-block notes.
+    </p>
+    <div id="dailyPracticeBody">
+      <div class="dp-empty">No daily practice data yet. Sync to load it.</div>
+    </div>
+  </div>
+
+  <!-- IM Math Progress -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4D0;</span> IM Math Progress</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Illustrative Mathematics Accelerated, Grade 6 &mdash; sections she has marked as understood.
+    </p>
+    <div id="imProgressBody">
+      <div class="dp-empty">No curriculum data yet. Sync to load it.</div>
+    </div>
+  </div>
+
+  <!-- Homework Analysis -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4DA;</span> Homework Analysis</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Upload photos of homework, worksheets, or tests. Cosmo will analyze patterns in mistakes and suggest how to help.
+    </p>
+    <div
+      class="upload-zone"
+      id="homeworkUploadZone"
+      onclick="document.getElementById('homeworkFileInput').click()"
+    >
+      <div class="zone-icon">&#x1F4F7;</div>
+      <p>Drop homework images here or click to upload</p>
+      <p class="subtext">Images &amp; PDFs, up to 5 files</p>
+    </div>
+    <input type="file" id="homeworkFileInput" accept="image/*,.pdf" multiple hidden>
+    <div class="preview-grid" id="homeworkPreviewGrid"></div>
+    <button class="analyze-btn" id="analyzeBtn" onclick="analyzeHomework()">Analyze Homework</button>
+
+    <div class="analysis-result" id="analysisResult"></div>
+    <div class="analysis-actions" id="analysisActions" style="display:none;">
+      <button class="btn-save-insight" onclick="saveCurrentInsight()">Save Insight</button>
+      <button class="btn-discard" onclick="discardAnalysis()">Discard</button>
+    </div>
+  </div>
+
+  <!-- Saved Insights -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4A1;</span> Saved Insights</h2>
+    <div id="insightsList">
+      <div class="empty-state">No saved insights yet. Analyze homework to generate insights.</div>
+    </div>
+  </div>
+
+  <!-- Chat History -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4AC;</span> Chat History</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      Review your child's tutoring sessions. Read-only view of conversations with Cosmo.
+    </p>
+    <div class="chat-history-container" id="chatHistoryContainer">
+      <div class="transcript-list-panel" id="transcriptListPanel">
+        <div class="transcript-empty" id="transcriptEmpty">No chat sessions found. Sync to load transcripts.</div>
+        <div id="transcriptListContent"></div>
+      </div>
+      <div class="transcript-detail-panel" id="transcriptDetailPanel">
+        <button class="back-btn" id="backBtn" onclick="backToTranscriptList()">&#x2190; Back to sessions</button>
+        <div class="transcript-detail-empty" id="transcriptDetailEmpty">Select a session to view the conversation.</div>
+        <div class="transcript-messages" id="transcriptMessages"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Settings Modal -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal">
+    <h2>Settings</h2>
+    <label for="apiKeyInput">Anthropic API Key</label>
+    <input type="password" id="apiKeyInput" placeholder="sk-ant-api03-...">
+    <label for="modelSelect">Model</label>
+    <select id="modelSelect">
+      <option value="claude-haiku-4-5">Claude Haiku 4.5 (Fast & affordable)</option>
+      <option value="claude-sonnet-4-6">Claude Sonnet 4.6 (Balanced)</option>
+      <option value="claude-opus-4-6">Claude Opus 4.6 (Most capable)</option>
+    </select>
+    <p style="font-size:0.8rem;color:#636e72;margin-bottom:16px;">
+      Used for homework analysis. Your key is stored only on this device.
+    </p>
+    <div class="modal-buttons">
+      <button class="modal-btn secondary" onclick="closeSettings()">Cancel</button>
+      <button class="modal-btn primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sync Modal -->
+<div class="modal-overlay" id="syncModal">
+  <div class="modal" style="max-width:440px;">
+    <h2 style="color:var(--secondary);">Sync Settings</h2>
+    <p style="font-size:0.78rem;color:var(--secondary);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Cloud sync</p>
+    <p style="font-size:0.82rem;color:#636e72;margin-bottom:10px;">
+      Point this portal and Cosmo at the same private GitHub repo. Her activity flows here; your notes and insights flow to her.
+    </p>
+    <div class="sync-status-block" id="cloudStatus">Not connected</div>
+    <div id="syncStudentUpdate" class="sync-last-update" style="display:none;margin:8px 0 12px;"></div>
+    <input type="text" id="cloudRepo" placeholder="owner/cosmo-data" oninput="this.dataset.touched=1" style="width:100%;margin-bottom:8px;">
+    <input type="password" id="cloudToken" placeholder="GitHub fine-grained token" oninput="this.dataset.touched=1" style="width:100%;margin-bottom:10px;">
+    <div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;">
+      <button class="modal-btn primary" onclick="saveCloudConfig()" style="background:linear-gradient(135deg,var(--secondary),#00cec9);flex:1;">Connect</button>
+      <button class="modal-btn secondary" onclick="cloudSyncNow()" style="flex:1;">Refresh</button>
+      <button class="modal-btn secondary" onclick="disconnectCloud()" style="flex:1;">Disconnect</button>
+    </div>
+
+    <div id="cloudLinkRow" style="display:none;margin-bottom:22px;padding:12px;background:var(--bg);border-radius:10px;">
+      <p style="font-size:0.82rem;color:#636e72;margin-bottom:8px;">
+        <strong>Set up her laptop:</strong> paste Cosmo's web address, copy the link, open it once in her browser. It configures her app and wipes itself out of the URL.
+      </p>
+      <input type="text" id="cosmoAppUrl" placeholder="https://you.github.io/cosmo/" style="width:100%;margin-bottom:8px;">
+      <button class="modal-btn primary" onclick="copyCosmoSetupLink()" style="width:100%;">Copy Setup Link</button>
+      <div id="cloudLinkStatus" style="font-size:0.78rem;color:var(--secondary);margin-top:8px;"></div>
+    </div>
+
+    <p style="font-size:0.78rem;color:var(--text-light);margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Local folder (alternative)</p>
+    <p style="font-size:0.82rem;color:#636e72;margin-bottom:10px;">
+      Shared iCloud folder instead &mdash; only works if both laptops see the same folder.
+    </p>
+    <div class="sync-status-block" id="syncStatus">Not connected</div>
+    <div id="syncFSButtons" style="display:none;margin-bottom:12px;">
+      <button class="modal-btn primary" onclick="pickSyncFolder()" style="background:linear-gradient(135deg,var(--secondary),#00cec9);margin-bottom:8px;width:100%;">Choose iCloud Folder</button>
+    </div>
+    <div id="syncFallbackButtons" style="display:none;margin-bottom:12px;">
+      <button class="modal-btn primary" onclick="exportSyncData()" style="background:linear-gradient(135deg,var(--secondary),#00cec9);margin-bottom:8px;width:100%;">Export Data</button>
+      <button class="modal-btn secondary" onclick="importSyncData()" style="width:100%;">Import Student Data</button>
+    </div>
+    <div class="modal-buttons">
+      <button class="modal-btn secondary" onclick="closeSyncModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== STATE ==========
+
+let currentNotes = '';
+let currentInsights = [];
+let homeworkFiles = [];
+let currentAnalysisText = '';
+let transcripts = [];
+let selectedTranscriptIndex = -1;
+let studyTime = { totalSeconds: 0, days: {} };
+let dailyData = null;      // { dayCount, streak, rung, today, log }
+let imData = null;         // { focus, progress }
+let curriculumData = null; // { blocks, grammar, im } — written by the student app
+
+// ========== CONSTANTS ==========
+
+const PARENT_ANALYSIS_PROMPT = `You are an expert educational analyst helping a parent understand their child's math homework and learning patterns.
+
+Analyze the uploaded homework/test/worksheet images carefully. Provide:
+
+1. **What topics are covered**: Identify the math concepts being practiced.
+2. **Error patterns**: Look for systematic mistakes (not just wrong answers, but WHY they might be wrong — e.g., consistently forgetting to carry, confusing operations, misreading word problems).
+3. **Strengths**: What the child is doing well.
+4. **Suggested focus areas**: Specific topics or skills to practice more.
+5. **Tips for the parent**: Concrete ways to help at home (activities, explanations, resources).
+
+Be encouraging and constructive. Frame weaknesses as growth opportunities. Use clear, jargon-free language.`;
+
+// ========== API KEY / MODEL ==========
+
+function getApiKey() {
+  return localStorage.getItem('cosmo_parent_api_key') || '';
+}
+
+function getModel() {
+  return localStorage.getItem('cosmo_parent_model') || 'claude-haiku-4-5';
+}
+
+function openSettings() {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('modelSelect').value = getModel();
+  document.getElementById('settingsModal').classList.add('active');
+}
+
+function closeSettings() {
+  document.getElementById('settingsModal').classList.remove('active');
+}
+
+function saveSettings() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const model = document.getElementById('modelSelect').value;
+  if (key) localStorage.setItem('cosmo_parent_api_key', key);
+  localStorage.setItem('cosmo_parent_model', model);
+  closeSettings();
+}
+
+// ========== SYNC MANAGER ==========
+
+const SyncManager = {
+  dirHandle: null,
+  SYNC_FILE: 'cosmo-sync.json',
+  DB_NAME: 'cosmo-sync-db',
+  STORE_NAME: 'handles',
+
+  get available() { return 'showDirectoryPicker' in window; },
+
+  async openDB() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(this.DB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(this.STORE_NAME);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+
+  async saveDirHandle(handle) {
+    const db = await this.openDB();
+    const tx = db.transaction(this.STORE_NAME, 'readwrite');
+    tx.objectStore(this.STORE_NAME).put(handle, 'syncDir');
+  },
+
+  async loadDirHandle() {
+    try {
+      const db = await this.openDB();
+      const tx = db.transaction(this.STORE_NAME, 'readonly');
+      return await new Promise(resolve => {
+        const req = tx.objectStore(this.STORE_NAME).get('syncDir');
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+    } catch { return null; }
+  },
+
+  async verifyPermission(handle) {
+    if (!handle) return false;
+    try {
+      if (await handle.queryPermission({ mode: 'readwrite' }) === 'granted') return true;
+      if (await handle.requestPermission({ mode: 'readwrite' }) === 'granted') return true;
+    } catch {}
+    return false;
+  },
+
+  async pickDirectory() {
+    try {
+      this.dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+      await this.saveDirHandle(this.dirHandle);
+      updateSyncUI(true);
+      return true;
+    } catch { return false; }
+  },
+
+  async init() {
+    if (!this.available) return false;
+    const handle = await this.loadDirHandle();
+    if (handle && await this.verifyPermission(handle)) {
+      this.dirHandle = handle;
+      updateSyncUI(true);
+      return true;
+    }
+    return false;
+  },
+
+  async readSyncFile() {
+    if (!this.dirHandle) return null;
+    try {
+      const fileHandle = await this.dirHandle.getFileHandle(this.SYNC_FILE);
+      const file = await fileHandle.getFile();
+      return JSON.parse(await file.text());
+    } catch { return null; }
+  },
+
+  async writeSyncFile(data) {
+    if (!this.dirHandle) return false;
+    try {
+      const fileHandle = await this.dirHandle.getFileHandle(this.SYNC_FILE, { create: true });
+      const writable = await fileHandle.createWritable();
+      await writable.write(JSON.stringify(data, null, 2));
+      await writable.close();
+      updateSyncUI(true, new Date());
+      return true;
+    } catch (e) { console.warn('Sync write failed:', e); return false; }
+  }
+};
+
+// ========== SYNC UI & OPERATIONS ==========
+
+function updateSyncUI(connected, lastSync) {
+  const btn = document.getElementById('syncBtn');
+  if (connected) {
+    btn.style.background = 'rgba(0,184,148,0.3)';
+    btn.style.borderColor = 'rgba(0,184,148,0.6)';
+  }
+}
+
+function openSyncModal() {
+  document.getElementById('syncModal').classList.add('active');
+  const status = document.getElementById('syncStatus');
+  const updateEl = document.getElementById('syncStudentUpdate');
+
+  if (SyncManager.dirHandle) {
+    status.innerHTML = '<span class="sync-connected">Connected</span> — sync folder active';
+    // Show last student update if available
+    loadSyncMeta().then(meta => {
+      if (meta && meta.studentLastWrite) {
+        const d = new Date(meta.studentLastWrite);
+        updateEl.textContent = 'Last student update: ' + d.toLocaleString();
+        updateEl.style.display = 'block';
+      } else {
+        updateEl.style.display = 'none';
+      }
+    });
+  } else if (!SyncManager.available) {
+    status.innerHTML = "Your browser doesn't support auto-sync. Use Export/Import instead.";
+    updateEl.style.display = 'none';
+  } else {
+    status.innerHTML = 'Not connected — choose a sync folder to start.';
+    updateEl.style.display = 'none';
+  }
+}
+
+function closeSyncModal() {
+  document.getElementById('syncModal').classList.remove('active');
+}
+
+async function loadSyncMeta() {
+  try {
+    return await SyncManager.readSyncFile();
+  } catch { return null; }
+}
+
+async function pickSyncFolder() {
+  const ok = await SyncManager.pickDirectory();
+  if (ok) {
+    await loadFromSync();
+    openSyncModal(); // refresh status display
+  }
+}
+
+async function syncWriteParentData() {
+  const current = await SyncManager.readSyncFile() || { version: 1, transcripts: [], parentNotes: '', insights: [] };
+  current.parentNotes = currentNotes;
+  current.insights = currentInsights;
+  current.parentLastWrite = new Date().toISOString();
+  current.lastSync = new Date().toISOString();
+  await SyncManager.writeSyncFile(current);
+}
+
+async function loadFromSync() {
+  try {
+    const data = await SyncManager.readSyncFile();
+    if (!data) return;
+
+    // Load parent data
+    if (data.parentNotes !== undefined) {
+      currentNotes = data.parentNotes;
+      document.getElementById('parentNotes').value = currentNotes;
+    }
+    if (data.insights) {
+      currentInsights = data.insights;
+      renderInsights();
+    }
+
+    // Load transcripts (read-only)
+    if (data.transcripts) {
+      transcripts = data.transcripts;
+      renderTranscriptList();
+    }
+
+    // Load study time (read-only — the student app is the source of truth)
+    if (data.studyTime) {
+      studyTime = data.studyTime;
+      renderStudyTime();
+    }
+
+    // Daily practice + curriculum progress (read-only, same deal)
+    if (data.curriculum) curriculumData = data.curriculum;
+    if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
+    if (data.im) { imData = data.im; renderImProgress(); }
+  } catch (e) { console.warn('Failed to load from sync:', e); }
+}
+
+
+// ========== CLOUD SYNC (private GitHub repo as the sync file store) ==========
+// The student app and the parent portal each own a disjoint set of fields in
+// cosmo-sync.json, so every write is read-modify-write of only that role's keys and
+// the two sides can never clobber each other. Conflicts (someone wrote in between)
+// come back as a 409 and we just re-read and retry.
+
+function cloudB64Encode(str) {
+  const bytes = new TextEncoder().encode(str);
+  let bin = '';
+  bytes.forEach(b => { bin += String.fromCharCode(b); });
+  return btoa(bin);
+}
+
+function cloudB64Decode(b64) {
+  const bin = atob(String(b64).replace(/\s/g, ''));
+  const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
+const CloudSync = {
+  ROLE: 'parent',
+  CFG_KEY: 'cosmo_cloud_cfg',
+  sha: null,
+  lastPullAt: null,
+  lastPushAt: null,
+  lastError: '',
+  busy: false,
+
+  get cfg() {
+    try { return JSON.parse(localStorage.getItem(this.CFG_KEY) || 'null') || {}; }
+    catch { return {}; }
+  },
+  set cfg(v) { localStorage.setItem(this.CFG_KEY, JSON.stringify(v || {})); },
+  get enabled() { const c = this.cfg; return !!(c.repo && c.token); },
+  get filePath() { return this.cfg.path || 'cosmo-sync.json'; },
+  get branch() { return this.cfg.branch || 'main'; },
+
+  url(qs) {
+    return `https://api.github.com/repos/${this.cfg.repo}/contents/${this.filePath}${qs || ''}`;
+  },
+
+  headers(extra) {
+    return Object.assign({
+      'Authorization': 'Bearer ' + this.cfg.token,
+      'Accept': 'application/vnd.github+json',
+      'X-GitHub-Api-Version': '2022-11-28'
+    }, extra || {});
+  },
+
+  note(err) {
+    this.lastError = err ? (err.message || String(err)) : '';
+    if (err) console.warn('[CloudSync]', err);
+    if (typeof updateCloudUI === 'function') updateCloudUI();
+  },
+
+  // Returns the parsed sync file ({} if it doesn't exist yet), or throws.
+  async read() {
+    if (!this.enabled) return null;
+    const res = await fetch(this.url(`?ref=${encodeURIComponent(this.branch)}&nocache=${Date.now()}`), {
+      headers: this.headers(), cache: 'no-store'
+    });
+    if (res.status === 404) { this.sha = null; return {}; }
+    if (res.status === 401 || res.status === 403) throw new Error('Token rejected (401/403) — check the token and its repo permissions');
+    if (!res.ok) throw new Error('GitHub read failed: ' + res.status);
+    const j = await res.json();
+    this.sha = j.sha || null;
+    let parsed = {};
+    try { parsed = JSON.parse(cloudB64Decode(j.content || '') || '{}'); } catch { parsed = {}; }
+    this.lastPullAt = new Date();
+    this.note(null);
+    return parsed;
+  },
+
+  // mutate(remote) must return the object to write, touching only this role's fields.
+  async write(mutate) {
+    if (!this.enabled || this.busy) return false;
+    this.busy = true;
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        let remote;
+        try { remote = await this.read(); }
+        catch (e) { this.note(e); return false; }
+
+        const next = mutate(Object.assign({}, remote || {}));
+        next.version = 1;
+        next.lastSync = new Date().toISOString();
+
+        const body = {
+          message: `cosmo ${this.ROLE} sync ${new Date().toISOString()}`,
+          content: cloudB64Encode(JSON.stringify(next, null, 2)),
+          branch: this.branch
+        };
+        if (this.sha) body.sha = this.sha;
+
+        const res = await fetch(this.url(), {
+          method: 'PUT',
+          headers: this.headers({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(body)
+        });
+
+        if (res.ok) {
+          const j = await res.json();
+          this.sha = (j.content && j.content.sha) || null;
+          this.lastPushAt = new Date();
+          this.note(null);
+          return true;
+        }
+        // 409/422 = the file moved under us. Re-read and try again.
+        if (res.status === 409 || res.status === 422) { this.sha = null; continue; }
+        this.note(new Error('GitHub write failed: ' + res.status));
+        return false;
+      }
+      this.note(new Error('Gave up after 3 write conflicts — try again in a moment'));
+      return false;
+    } finally { this.busy = false; }
+  },
+
+  // One-time setup link: ...#cosmo=<base64 of {repo,token,branch,path}>
+  applySetupLink() {
+    const m = (location.hash || '').match(/cosmo=([A-Za-z0-9_\-+/=]+)/);
+    if (!m) return false;
+    try {
+      const json = cloudB64Decode(m[1].replace(/-/g, '+').replace(/_/g, '/'));
+      const cfg = JSON.parse(json);
+      if (!cfg.repo || !cfg.token) return false;
+      this.cfg = { repo: cfg.repo, token: cfg.token, branch: cfg.branch || 'main', path: cfg.path || 'cosmo-sync.json' };
+      // don't leave the token sitting in the address bar / history
+      history.replaceState(null, '', location.pathname + location.search);
+      return true;
+    } catch { return false; }
+  },
+
+  buildSetupLink(baseUrl) {
+    const c = this.cfg;
+    if (!c.repo || !c.token) return '';
+    const payload = cloudB64Encode(JSON.stringify({ repo: c.repo, token: c.token, branch: c.branch || 'main', path: c.path || 'cosmo-sync.json' }))
+      .replace(/\+/g, '-').replace(/\//g, '_');
+    return `${baseUrl}#cosmo=${payload}`;
+  },
+
+  statusText() {
+    if (!this.enabled) return 'Not connected';
+    if (this.lastError) return 'Error: ' + this.lastError;
+    const bits = [];
+    if (this.lastPullAt) bits.push('read ' + this.lastPullAt.toLocaleTimeString());
+    if (this.lastPushAt) bits.push('wrote ' + this.lastPushAt.toLocaleTimeString());
+    return `Connected to ${this.cfg.repo}` + (bits.length ? ' — ' + bits.join(', ') : '');
+  }
+};
+
+function saveCloudConfig() {
+  const repo = (document.getElementById('cloudRepo').value || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
+  const token = (document.getElementById('cloudToken').value || '').trim();
+  if (!repo || !token) { alert('Both the repo (owner/name) and a token are needed.'); return; }
+  CloudSync.cfg = { repo, token, branch: 'main', path: 'cosmo-sync.json' };
+  CloudSync.sha = null;
+  testCloudConnection();
+}
+
+async function testCloudConnection() {
+  const el = document.getElementById('cloudStatus');
+  if (el) el.textContent = 'Checking...';
+  try {
+    await CloudSync.read();
+    if (el) el.textContent = CloudSync.statusText();
+    await cloudSyncNow();
+  } catch (e) {
+    CloudSync.note(e);
+    if (el) el.textContent = CloudSync.statusText();
+  }
+}
+
+function disconnectCloud() {
+  CloudSync.cfg = {};
+  CloudSync.sha = null;
+  CloudSync.lastError = '';
+  CloudSync.lastPullAt = null;
+  CloudSync.lastPushAt = null;
+  updateCloudUI();
+}
+
+// --- parent role: owns parentNotes and insights; reads everything the student writes ---
+
+async function cloudPushParent() {
+  if (!CloudSync.enabled) return false;
+  return await CloudSync.write(remote => {
+    remote.parentNotes = currentNotes;
+    remote.insights = currentInsights;
+    remote.parentLastWrite = new Date().toISOString();
+    return remote;
+  });
+}
+
+async function cloudPullParent() {
+  if (!CloudSync.enabled) return;
+  try {
+    const d = await CloudSync.read();
+    if (!d) return;
+    if (d.transcripts) { transcripts = d.transcripts; renderTranscriptList(); }
+    if (d.studyTime) { studyTime = d.studyTime; renderStudyTime(); }
+    if (d.curriculum) curriculumData = d.curriculum;
+    if (d.daily) { dailyData = d.daily; renderDailyPractice(); }
+    if (d.im) { imData = d.im; renderImProgress(); }
+    // Parent notes/insights only load in if we have nothing locally — the parent
+    // laptop is the source of truth for those.
+    if (!currentNotes && d.parentNotes) {
+      currentNotes = d.parentNotes;
+      const ta = document.getElementById('parentNotes');
+      if (ta) ta.value = currentNotes;
+    }
+    if ((!currentInsights || !currentInsights.length) && d.insights) {
+      currentInsights = d.insights;
+      renderInsights();
+    }
+    const updateEl = document.getElementById('syncStudentUpdate');
+    if (updateEl && d.studentLastWrite) {
+      updateEl.textContent = 'Last update from Cosmo: ' + new Date(d.studentLastWrite).toLocaleString();
+      updateEl.style.display = 'block';
+    }
+  } catch (e) { CloudSync.note(e); }
+  updateCloudUI();
+}
+
+async function cloudSyncNow() {
+  if (!CloudSync.enabled) return;
+  await cloudPullParent();
+}
+
+function updateCloudUI() {
+  const el = document.getElementById('cloudStatus');
+  if (el) el.textContent = CloudSync.statusText();
+  const repoEl = document.getElementById('cloudRepo');
+  const tokEl = document.getElementById('cloudToken');
+  if (repoEl && !repoEl.dataset.touched) repoEl.value = CloudSync.cfg.repo || '';
+  if (tokEl && !tokEl.dataset.touched) tokEl.value = CloudSync.cfg.token ? '••••••••••••••••' : '';
+  const linkRow = document.getElementById('cloudLinkRow');
+  if (linkRow) linkRow.style.display = CloudSync.enabled ? 'block' : 'none';
+}
+
+// Hand Remi's laptop its whole configuration in one link.
+function copyCosmoSetupLink() {
+  const base = (document.getElementById('cosmoAppUrl').value || '').trim();
+  if (!base) { alert("Paste Cosmo's URL first (the GitHub Pages address for index.html)."); return; }
+  const link = CloudSync.buildSetupLink(base);
+  if (!link) { alert('Connect to the sync repo first.'); return; }
+  navigator.clipboard.writeText(link).then(() => {
+    const s = document.getElementById('cloudLinkStatus');
+    if (s) { s.textContent = 'Copied. Open it once on her laptop — it configures Cosmo and clears itself from the URL.'; }
+    localStorage.setItem('cosmo_app_url', base);
+  }).catch(() => { prompt('Copy this link:', link); });
+}
+
+// The portal is a dashboard — poll while it's actually on screen.
+setInterval(() => {
+  if (CloudSync.enabled && document.visibilityState === 'visible') cloudPullParent();
+}, 60 * 1000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && CloudSync.enabled) cloudPullParent();
+});
+
+// Fallback export/import for Safari/Firefox
+function exportSyncData() {
+  const data = {
+    version: 1,
+    lastSync: new Date().toISOString(),
+    parentLastWrite: new Date().toISOString(),
+    parentNotes: currentNotes,
+    insights: currentInsights,
+    transcripts: transcripts,
+    studyTime: studyTime,
+    // pass the student's read-only data straight back through so a manual
+    // export/import round trip doesn't wipe it
+    daily: dailyData || undefined,
+    im: imData || undefined,
+    curriculum: curriculumData || undefined
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'cosmo-sync.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importSyncData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if (data.parentNotes !== undefined) {
+        currentNotes = data.parentNotes;
+        document.getElementById('parentNotes').value = currentNotes;
+      }
+      if (data.insights) {
+        currentInsights = data.insights;
+        renderInsights();
+      }
+      if (data.transcripts) {
+        transcripts = data.transcripts;
+        renderTranscriptList();
+      }
+      if (data.studyTime) {
+        studyTime = data.studyTime;
+        renderStudyTime();
+      }
+      if (data.curriculum) curriculumData = data.curriculum;
+      if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
+      if (data.im) { imData = data.im; renderImProgress(); }
+      const updateEl = document.getElementById('syncStudentUpdate');
+      if (data.studentLastWrite) {
+        const d = new Date(data.studentLastWrite);
+        updateEl.textContent = 'Last student update: ' + d.toLocaleString();
+        updateEl.style.display = 'block';
+      }
+    } catch (e) { console.warn('Import failed:', e); }
+  };
+  input.click();
+}
+
+// ========== TEXT FORMATTING ==========
+
+function formatText(text) {
+  if (!text) return '';
+  let html = text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+  // Bold
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // Italic
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+
+  // Unordered lists: lines starting with - or *
+  html = html.replace(/^[\-\*] (.+)$/gm, '<li>$1</li>');
+  // Wrap consecutive <li> in <ul>
+  html = html.replace(/((?:<li>.*<\/li>\n?)+)/g, '<ul>$1</ul>');
+
+  // Ordered lists: lines starting with digits.
+  html = html.replace(/^\d+\.\s(.+)$/gm, '<li>$1</li>');
+  // Wrap consecutive <li> not already in <ul>
+  html = html.replace(/((?:<li>(?!<\/ul>).*<\/li>\n?)+)/g, function(match) {
+    if (match.includes('<ul>')) return match;
+    return '<ul>' + match + '</ul>';
+  });
+
+  // Paragraphs
+  html = html.replace(/\n\n/g, '</p><p>');
+  html = html.replace(/\n/g, '<br>');
+  html = '<p>' + html + '</p>';
+
+  // Clean up empty paragraphs
+  html = html.replace(/<p>\s*<\/p>/g, '');
+
+  return html;
+}
+
+function renderKaTeX(element) {
+  if (typeof renderMathInElement === 'function') {
+    renderMathInElement(element, {
+      delimiters: [
+        { left: '$$', right: '$$', display: true },
+        { left: '$', right: '$', display: false },
+        { left: '\\(', right: '\\)', display: false },
+        { left: '\\[', right: '\\]', display: true }
+      ],
+      throwOnError: false
+    });
+  }
+}
+
+// ========== NOTES ==========
+
+function saveNotes() {
+  currentNotes = document.getElementById('parentNotes').value;
+  // Save locally
+  localStorage.setItem('cosmo_parent_notes', currentNotes);
+  // Write to sync file
+  if (SyncManager.dirHandle) {
+    syncWriteParentData();
+    if (typeof CloudSync !== 'undefined' && CloudSync.enabled) cloudPushParent();
+  }
+  // Show status
+  const status = document.getElementById('notesStatus');
+  status.classList.add('visible');
+  setTimeout(() => status.classList.remove('visible'), 2000);
+}
+
+function loadNotes() {
+  const saved = localStorage.getItem('cosmo_parent_notes') || '';
+  currentNotes = saved;
+  document.getElementById('parentNotes').value = currentNotes;
+}
+
+// ========== HOMEWORK UPLOAD & ANALYSIS ==========
+
+function processFile(file) {
+  if (homeworkFiles.length >= 5) return;
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const dataUrl = e.target.result;
+    const match = dataUrl.match(/^data:(.+?);base64,(.+)$/);
+    if (!match) return;
+
+    const mediaType = match[1];
+    const base64 = match[2];
+    const isPdf = mediaType === 'application/pdf';
+
+    homeworkFiles.push({
+      base64,
+      mediaType,
+      dataUrl: isPdf ? null : dataUrl,
+      name: file.name,
+      isPdf
+    });
+
+    renderPreviews();
+  };
+  reader.readAsDataURL(file);
+}
+
+function renderPreviews() {
+  const grid = document.getElementById('homeworkPreviewGrid');
+  grid.innerHTML = '';
+
+  homeworkFiles.forEach((file, idx) => {
+    const item = document.createElement('div');
+    item.className = 'preview-item';
+
+    if (file.isPdf) {
+      const label = document.createElement('div');
+      label.className = 'pdf-label';
+      label.textContent = file.name;
+      item.appendChild(label);
+    } else {
+      const img = document.createElement('img');
+      img.src = file.dataUrl;
+      img.alt = file.name;
+      item.appendChild(img);
+    }
+
+    const removeBtn = document.createElement('button');
+    removeBtn.className = 'preview-remove';
+    removeBtn.innerHTML = '&#x2715;';
+    removeBtn.onclick = (e) => {
+      e.stopPropagation();
+      homeworkFiles.splice(idx, 1);
+      renderPreviews();
+    };
+    item.appendChild(removeBtn);
+    grid.appendChild(item);
+  });
+
+  // Show/hide analyze button
+  const btn = document.getElementById('analyzeBtn');
+  if (homeworkFiles.length > 0) {
+    btn.classList.add('visible');
+  } else {
+    btn.classList.remove('visible');
+  }
+}
+
+// Drag & drop handlers
+function setupUploadZone() {
+  const zone = document.getElementById('homeworkUploadZone');
+  const fileInput = document.getElementById('homeworkFileInput');
+
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('dragover');
+  });
+
+  zone.addEventListener('dragleave', () => {
+    zone.classList.remove('dragover');
+  });
+
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('dragover');
+    const files = Array.from(e.dataTransfer.files);
+    for (const file of files) {
+      if (file.type.startsWith('image/') || file.type === 'application/pdf') {
+        processFile(file);
+      }
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files);
+    for (const file of files) {
+      if (file.type.startsWith('image/') || file.type === 'application/pdf') {
+        processFile(file);
+      }
+    }
+    e.target.value = '';
+  });
+}
+
+// ========== HOMEWORK ANALYSIS (Streaming) ==========
+
+async function analyzeHomework() {
+  const apiKey = getApiKey();
+  if (!apiKey) {
+    openSettings();
+    return;
+  }
+
+  if (homeworkFiles.length === 0) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  const resultEl = document.getElementById('analysisResult');
+  const actionsEl = document.getElementById('analysisActions');
+
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+  resultEl.innerHTML = '';
+  resultEl.classList.add('visible');
+  actionsEl.style.display = 'none';
+  currentAnalysisText = '';
+
+  // Build content array with images
+  const content = [];
+  for (const file of homeworkFiles) {
+    if (file.isPdf) {
+      content.push({
+        type: 'document',
+        source: {
+          type: 'base64',
+          media_type: file.mediaType,
+          data: file.base64
+        }
+      });
+    } else {
+      content.push({
+        type: 'image',
+        source: {
+          type: 'base64',
+          media_type: file.mediaType,
+          data: file.base64
+        }
+      });
+    }
+  }
+
+  content.push({ type: 'text', text: PARENT_ANALYSIS_PROMPT });
+
+  const model = getModel();
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 4096,
+        stream: true,
+        messages: [{ role: 'user', content }]
+      })
+    });
+
+    if (!response.ok) {
+      const errorBody = await response.text();
+      throw new Error(`API error ${response.status}: ${errorBody}`);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split('\n');
+      buffer = lines.pop() || '';
+
+      for (const line of lines) {
+        if (line.startsWith('data: ')) {
+          const jsonStr = line.slice(6);
+          if (jsonStr === '[DONE]') continue;
+
+          try {
+            const event = JSON.parse(jsonStr);
+            if (event.type === 'content_block_delta' && event.delta?.type === 'text_delta') {
+              currentAnalysisText += event.delta.text;
+              resultEl.innerHTML = formatText(currentAnalysisText);
+              renderKaTeX(resultEl);
+            }
+          } catch {}
+        }
+      }
+    }
+
+    // Show save/discard buttons
+    actionsEl.style.display = 'flex';
+
+  } catch (err) {
+    resultEl.innerHTML = `<p style="color:#d63031;"><strong>Analysis failed:</strong> ${err.message}</p>`;
+    currentAnalysisText = '';
+  }
+
+  btn.disabled = false;
+  btn.textContent = 'Analyze Homework';
+}
+
+function saveCurrentInsight() {
+  if (!currentAnalysisText) return;
+
+  const insight = {
+    id: Date.now().toString(),
+    date: new Date().toISOString(),
+    text: currentAnalysisText
+  };
+
+  currentInsights.unshift(insight);
+  localStorage.setItem('cosmo_parent_insights', JSON.stringify(currentInsights));
+
+  // Write to sync
+  if (SyncManager.dirHandle) {
+    syncWriteParentData();
+    if (typeof CloudSync !== 'undefined' && CloudSync.enabled) cloudPushParent();
+  }
+
+  renderInsights();
+  discardAnalysis();
+}
+
+function discardAnalysis() {
+  currentAnalysisText = '';
+  document.getElementById('analysisResult').classList.remove('visible');
+  document.getElementById('analysisResult').innerHTML = '';
+  document.getElementById('analysisActions').style.display = 'none';
+  // Clear files
+  homeworkFiles = [];
+  renderPreviews();
+}
+
+// ========== INSIGHTS ==========
+
+function renderInsights() {
+  const container = document.getElementById('insightsList');
+
+  if (currentInsights.length === 0) {
+    container.innerHTML = '<div class="empty-state">No saved insights yet. Analyze homework to generate insights.</div>';
+    return;
+  }
+
+  container.innerHTML = '';
+  currentInsights.forEach((insight, idx) => {
+    const card = document.createElement('div');
+    card.className = 'insight-card';
+
+    const date = new Date(insight.date);
+    const dateStr = date.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric'
+    });
+
+    card.innerHTML = `
+      <div class="insight-date">${dateStr}</div>
+      <div class="insight-text">${formatText(insight.text)}</div>
+      <button class="insight-remove" onclick="removeInsight(${idx})" title="Remove insight">&#x2715;</button>
+    `;
+
+    renderKaTeX(card);
+    container.appendChild(card);
+  });
+}
+
+function removeInsight(idx) {
+  currentInsights.splice(idx, 1);
+  localStorage.setItem('cosmo_parent_insights', JSON.stringify(currentInsights));
+
+  if (SyncManager.dirHandle) {
+    syncWriteParentData();
+    if (typeof CloudSync !== 'undefined' && CloudSync.enabled) cloudPushParent();
+  }
+
+  renderInsights();
+}
+
+function loadInsights() {
+  try {
+    const saved = localStorage.getItem('cosmo_parent_insights');
+    if (saved) {
+      currentInsights = JSON.parse(saved);
+      renderInsights();
+    }
+  } catch {}
+}
+
+// ========== STUDY TIME ==========
+// Data arrives only via sync (the student app is the source of truth) — see loadFromSync/importSyncData.
+
+function studyFormatHMS(secs) {
+  secs = Math.max(0, Math.round(secs || 0));
+  const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+  return h > 0
+    ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+    : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function studyDayKey(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function renderStudyTime() {
+  const days = studyTime.days || {};
+  const todayKey = studyDayKey(new Date());
+
+  let weekTotal = 0;
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = studyDayKey(d);
+    const secs = days[key] || 0;
+    weekTotal += secs;
+    last7.push({ label: d.toLocaleDateString('en-US', { weekday: 'short' }), secs, isToday: key === todayKey });
+  }
+
+  document.getElementById('studyTimeToday').textContent = studyFormatHMS(days[todayKey] || 0);
+  document.getElementById('studyTimeWeek').textContent = studyFormatHMS(weekTotal);
+  document.getElementById('studyTimeTotal').textContent = studyFormatHMS(studyTime.totalSeconds || 0);
+
+  const maxSecs = Math.max(...last7.map(d => d.secs), 60); // floor at 1 min so a single short day isn't a full bar
+  document.getElementById('studyTimeDays').innerHTML = last7.map(d => `
+    <div class="study-time-day-row">
+      <span class="study-time-day-label">${d.isToday ? 'Today' : d.label}</span>
+      <span class="study-time-bar-track"><span class="study-time-bar-fill" style="width:${Math.min(100, (d.secs / maxSecs) * 100)}%"></span></span>
+      <span class="study-time-day-value">${d.secs > 0 ? studyFormatHMS(d.secs) : '—'}</span>
+    </div>`).join('');
+}
+
+// ========== DAILY PRACTICE ==========
+
+const DP_BLOCK_FALLBACK = [
+  { id: 'grammar', label: 'Grammar', targetMin: 6 },
+  { id: 'math', label: 'Math', targetMin: 15 },
+  { id: 'writing', label: 'Writing', targetMin: 13 }
+];
+
+function dpBlocks() {
+  return (curriculumData && curriculumData.blocks) || DP_BLOCK_FALLBACK;
+}
+
+function dpFormatDate(key) {
+  // key is YYYY-MM-DD — build the date locally so it doesn't shift a day via UTC parsing
+  const [y, m, d] = String(key).split('-').map(Number);
+  if (!y || !m || !d) return key;
+  const date = new Date(y, m - 1, d);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - date) / 86400000);
+  const label = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  if (diff === 0) return `Today &middot; ${label}`;
+  if (diff === 1) return `Yesterday &middot; ${label}`;
+  return label;
+}
+
+// Today's entry lives in `today` (seconds); archived days live in `log` (whole minutes).
+function dpNormalizeDay(entry, isToday) {
+  if (!entry) return null;
+  const minutes = {};
+  dpBlocks().forEach(b => {
+    minutes[b.id] = isToday
+      ? Math.round((entry.seconds?.[b.id] || 0) / 60)
+      : (entry.minutes?.[b.id] || 0);
+  });
+  return { date: entry.date, minutes, done: entry.done || {}, notes: entry.notes || {}, isToday };
+}
+
+function renderDailyPractice() {
+  const el = document.getElementById('dailyPracticeBody');
+  if (!el) return;
+  if (!dailyData) { el.innerHTML = '<div class="dp-empty">No daily practice data yet. Sync to load it.</div>'; return; }
+
+  const blocks = dpBlocks();
+  const ladder = (curriculumData && curriculumData.grammar) || [];
+  const rungIdx = dailyData.rung || 0;
+  const rung = ladder[rungIdx];
+
+  const days = [];
+  const todayNorm = dpNormalizeDay(dailyData.today, true);
+  if (todayNorm) days.push(todayNorm);
+  [...(dailyData.log || [])].reverse().forEach(e => {
+    const n = dpNormalizeDay(e, false);
+    if (n && n.date !== todayNorm?.date) days.push(n);
+  });
+
+  const anyToday = todayNorm && blocks.some(b => todayNorm.minutes[b.id] > 0);
+  const totalMinAllTime = days.reduce((sum, d) => sum + blocks.reduce((s, b) => s + (d.minutes[b.id] || 0), 0), 0);
+
+  const stats = `
+    <div class="study-time-summary">
+      <div class="study-time-stat">
+        <div class="study-time-value">${dailyData.streak || 0}</div>
+        <div class="study-time-label">Day Streak</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value">${dailyData.dayCount || 0}</div>
+        <div class="study-time-label">Full Days Done</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value">${totalMinAllTime}<span style="font-size:0.8rem;">m</span></div>
+        <div class="study-time-label">Logged (2 wks)</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value" style="font-size:1rem;padding-top:5px;">${anyToday ? 'Started' : 'Not yet'}</div>
+        <div class="study-time-label">Today</div>
+      </div>
+    </div>`;
+
+  const ladderHtml = ladder.length ? `
+    <div class="dp-sub">Grammar ladder &mdash; currently on <span style="color:var(--primary);">${escapeHtml(rung ? rung.title : '?')}</span> (${rungIdx + 1} of ${ladder.length})</div>
+    <div class="dp-ladder">
+      ${ladder.map((g, i) => `<span class="dp-rung ${i < rungIdx ? 'passed' : ''} ${i === rungIdx ? 'current' : ''}">${escapeHtml(g.short || g.title)}</span>`).join('')}
+    </div>` : '';
+
+  const dayCards = days.length ? days.map(d => {
+    const total = blocks.reduce((s, b) => s + (d.minutes[b.id] || 0), 0);
+    const pills = blocks.map(b => {
+      const mins = d.minutes[b.id] || 0;
+      const done = !!d.done[b.id];
+      const cls = done ? 'done' : (mins > 0 ? '' : 'skipped');
+      return `<span class="dp-pill ${cls}">${done ? '&#x2713; ' : ''}${escapeHtml(b.label)} ${mins}m</span>`;
+    }).join('');
+    const notes = blocks.filter(b => d.notes[b.id]).map(b =>
+      `<div class="dp-note"><span class="dp-note-k">${escapeHtml(b.label)}</span><span>${escapeHtml(d.notes[b.id])}</span></div>`
+    ).join('');
+    return `<div class="dp-day ${d.isToday ? 'dp-today' : ''}">
+      <div class="dp-day-head">
+        <span class="dp-date">${dpFormatDate(d.date)}</span>
+        ${pills}
+        <span class="dp-total">${total} min</span>
+      </div>
+      ${notes ? `<div class="dp-notes">${notes}</div>` : '<div class="dp-empty" style="font-size:0.82rem;">No notes logged for this day.</div>'}
+    </div>`;
+  }).join('') : '<div class="dp-empty">Nothing logged yet.</div>';
+
+  el.innerHTML = `${stats}${ladderHtml}<div class="dp-sub">Day by day</div>${dayCards}`;
+}
+
+function renderImProgress() {
+  const el = document.getElementById('imProgressBody');
+  if (!el) return;
+  const units = curriculumData && curriculumData.im;
+  if (!imData || !units) { el.innerHTML = '<div class="dp-empty">No curriculum data yet. Sync to load it.</div>'; return; }
+
+  const progress = imData.progress || {};
+  const focus = imData.focus || {};
+  const total = units.reduce((n, u) => n + u.sections.length, 0);
+  const done = units.reduce((n, u) => n + u.sections.filter(s => progress[s.id]).length, 0);
+  const focusUnit = units.find(u => u.id === focus.unitId);
+  const focusSection = focusUnit && focusUnit.sections.find(s => s.id === focus.sectionId);
+
+  const rows = units.map(u => {
+    const c = u.sections.filter(s => progress[s.id]).length;
+    const pct = u.sections.length ? (c / u.sections.length) * 100 : 0;
+    const isCurrent = u.id === focus.unitId;
+    return `<div class="dp-unit-row">
+      <span class="dp-unit-label ${isCurrent ? 'current' : ''}">${escapeHtml(u.title)}</span>
+      <span class="study-time-bar-track"><span class="study-time-bar-fill" style="width:${pct}%"></span></span>
+      <span class="dp-unit-count">${c}/${u.sections.length}</span>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="study-time-summary">
+      <div class="study-time-stat">
+        <div class="study-time-value">${done}<span style="font-size:0.9rem;color:var(--text-light);">/${total}</span></div>
+        <div class="study-time-label">Sections Done</div>
+      </div>
+      <div class="study-time-stat">
+        <div class="study-time-value" style="font-size:0.95rem;padding-top:6px;line-height:1.3;">${escapeHtml(focusSection ? focusSection.title : 'None selected')}</div>
+        <div class="study-time-label">Working On</div>
+      </div>
+    </div>
+    ${rows}`;
+}
+
+// ========== CHAT HISTORY ==========
+
+function getDateGroup(dateStr) {
+  const date = new Date(dateStr);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const weekAgo = new Date(today);
+  weekAgo.setDate(weekAgo.getDate() - 7);
+
+  const msgDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+
+  if (msgDate.getTime() === today.getTime()) return 'Today';
+  if (msgDate.getTime() === yesterday.getTime()) return 'Yesterday';
+  if (msgDate >= weekAgo) return 'This Week';
+
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function renderTranscriptList() {
+  const container = document.getElementById('transcriptListContent');
+  const emptyEl = document.getElementById('transcriptEmpty');
+
+  if (!transcripts || transcripts.length === 0) {
+    container.innerHTML = '';
+    emptyEl.style.display = 'block';
+    return;
+  }
+
+  emptyEl.style.display = 'none';
+  container.innerHTML = '';
+
+  // Sort by date descending
+  const sorted = transcripts
+    .map((t, origIdx) => ({ ...t, origIdx }))
+    .sort((a, b) => new Date(b.date || b.timestamp || 0) - new Date(a.date || a.timestamp || 0));
+
+  let currentGroup = '';
+
+  sorted.forEach((transcript) => {
+    const dateStr = transcript.date || transcript.timestamp || '';
+    const group = getDateGroup(dateStr);
+
+    if (group !== currentGroup) {
+      currentGroup = group;
+      const groupLabel = document.createElement('div');
+      groupLabel.className = 'transcript-group-label';
+      groupLabel.textContent = group;
+      container.appendChild(groupLabel);
+    }
+
+    const item = document.createElement('div');
+    item.className = 'transcript-item';
+    if (transcript.origIdx === selectedTranscriptIndex) {
+      item.classList.add('active');
+    }
+    item.onclick = () => selectTranscript(transcript.origIdx);
+
+    const date = new Date(dateStr);
+    const timeStr = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+
+    // Get preview from first user message
+    const messages = transcript.messages || [];
+    let preview = 'Empty session';
+    for (const msg of messages) {
+      if (msg.role === 'user') {
+        const text = typeof msg.content === 'string' ? msg.content : '';
+        preview = text.slice(0, 80) || 'Image message';
+        break;
+      }
+    }
+
+    item.innerHTML = `
+      <div class="transcript-item-time">${timeStr}</div>
+      <div class="transcript-item-preview">${escapeHtml(preview)}</div>
+    `;
+
+    container.appendChild(item);
+  });
+}
+
+function selectTranscript(idx) {
+  selectedTranscriptIndex = idx;
+  const transcript = transcripts[idx];
+  if (!transcript) return;
+
+  // Update active state in list
+  document.querySelectorAll('.transcript-item').forEach(el => el.classList.remove('active'));
+  // Re-render to update active (simpler approach)
+  renderTranscriptList();
+
+  // Render messages
+  const messagesEl = document.getElementById('transcriptMessages');
+  const emptyEl = document.getElementById('transcriptDetailEmpty');
+  const backBtn = document.getElementById('backBtn');
+
+  emptyEl.style.display = 'none';
+  messagesEl.innerHTML = '';
+
+  // Show date header
+  const dateStr = transcript.date || transcript.timestamp || '';
+  if (dateStr) {
+    const d = new Date(dateStr);
+    const header = document.createElement('div');
+    header.className = 'transcript-date-header';
+    header.textContent = d.toLocaleDateString('en-US', {
+      weekday: 'long',
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric'
+    });
+    messagesEl.appendChild(header);
+  }
+
+  const messages = transcript.messages || [];
+
+  messages.forEach(msg => {
+    // Skip system messages
+    if (msg.role === 'system') return;
+
+    const msgDiv = document.createElement('div');
+    msgDiv.className = `transcript-msg ${msg.role === 'user' ? 'user' : 'assistant'}`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'transcript-msg-bubble';
+
+    let text = '';
+    if (typeof msg.content === 'string') {
+      text = msg.content;
+    } else if (Array.isArray(msg.content)) {
+      // Extract text blocks from content array
+      for (const block of msg.content) {
+        if (block.type === 'text') {
+          text += block.text;
+        } else if (block.type === 'image') {
+          text += '[Image attached]';
+        }
+      }
+    }
+
+    // Strip special tags
+    text = cleanTranscriptMessage(text);
+
+    bubble.innerHTML = formatText(text);
+    renderKaTeX(bubble);
+
+    msgDiv.appendChild(bubble);
+    messagesEl.appendChild(msgDiv);
+  });
+
+  // Mobile: show detail, hide list
+  if (window.innerWidth <= 700) {
+    document.getElementById('transcriptListPanel').classList.add('hidden-mobile');
+    document.getElementById('transcriptDetailPanel').classList.remove('hidden-mobile');
+    backBtn.classList.add('visible');
+  }
+}
+
+function backToTranscriptList() {
+  document.getElementById('transcriptListPanel').classList.remove('hidden-mobile');
+  document.getElementById('transcriptDetailPanel').classList.add('hidden-mobile');
+  document.getElementById('backBtn').classList.remove('visible');
+}
+
+function cleanTranscriptMessage(text) {
+  if (!text) return '';
+  // Strip special tags used by the student app
+  return text
+    .replace(/\[BOARD\]/g, '')
+    .replace(/\[PRACTICE\]/g, '')
+    .replace(/\[DIAGRAM\]/g, '')
+    .replace(/\[PROBLEM\]/g, '')
+    .replace(/\[\/BOARD\]/g, '')
+    .replace(/\[\/PRACTICE\]/g, '')
+    .replace(/\[\/DIAGRAM\]/g, '')
+    .replace(/\[\/PROBLEM\]/g, '')
+    .trim();
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text;
+  return div.innerHTML;
+}
+
+// ========== INITIALIZATION ==========
+
+window.addEventListener('DOMContentLoaded', async () => {
+  // Load local data
+  loadNotes();
+  loadInsights();
+
+  // Cloud sync (GitHub) — this is the cross-laptop path
+  CloudSync.applySetupLink();
+  const savedUrl = localStorage.getItem('cosmo_app_url');
+  if (savedUrl) { const f = document.getElementById('cosmoAppUrl'); if (f) f.value = savedUrl; }
+  updateCloudUI();
+  if (CloudSync.enabled) cloudPullParent();
+  renderStudyTime(); // empty state until a sync brings in real data
+
+  // Setup upload zone
+  setupUploadZone();
+
+  // Open settings if no API key
+  if (!getApiKey()) {
+    setTimeout(openSettings, 500);
+  }
+
+  // Init sync
+  await SyncManager.init();
+
+  // Show appropriate sync buttons
+  if (SyncManager.available) {
+    const el = document.getElementById('syncFSButtons');
+    if (el) el.style.display = 'block';
+  } else {
+    const el = document.getElementById('syncFallbackButtons');
+    if (el) el.style.display = 'block';
+  }
+
+  // Load from sync file
+  if (SyncManager.dirHandle) {
+    await loadFromSync();
+  }
+
+  // Auto-sync: refresh data from sync file every 5 minutes
+  setInterval(async () => {
+    if (!SyncManager.dirHandle) return;
+    await loadFromSync();
+  }, 5 * 60 * 1000);
+});
+</script>
+</body>
+</html>
