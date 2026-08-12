@@ -1332,8 +1332,17 @@ const CloudSync = {
   },
 
   // mutate(remote) must return the object to write, touching only this role's fields.
+  // Writes are serialized: a second call while one is in flight waits its turn rather
+  // than being dropped, so a burst (save + New Chat, say) never loses the later one.
   async write(mutate) {
-    if (!this.enabled || this.busy) return false;
+    if (!this.enabled) return false;
+    const run = () => this._write(mutate);
+    this._chain = (this._chain || Promise.resolve()).then(run, run);
+    return this._chain;
+  },
+
+  async _write(mutate) {
+    if (!this.enabled) return false;
     this.busy = true;
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -1524,7 +1533,7 @@ document.addEventListener('visibilitychange', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:17:54Z';
+const COSMO_BUILD = '2026-08-12T15:31:09Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;

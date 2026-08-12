@@ -349,8 +349,10 @@
     display: flex;
     background: var(--border);
   }
-  .balance-her { background: linear-gradient(90deg, #00b894, #00cec9); transition: width 0.4s; }
-  .balance-him { background: var(--primary-light); transition: width 0.4s; }
+  .balance-him { transition: width 0.4s, background 0.3s; }
+  .balance-him.ok { background: linear-gradient(90deg, #00b894, #00cec9); }
+  .balance-him.warn { background: linear-gradient(90deg, #fdcb6e, #ffa502); }
+  .balance-him.bad { background: linear-gradient(90deg, #e17055, #d63031); }
   .balance-hint { font-style: italic; color: #b2bec3; }
   .soccer-notes {
     display: flex;
@@ -2787,20 +2789,41 @@ function removeSoccerNote(i) {
   renderSoccerBar();
 }
 
-// Who's actually doing the talking. Counted from this conversation only, so it
-// resets with each new chat — which is the window that matters.
+// Who's doing the talking. The honest measure of "Cosmo is hogging this" is how long
+// HIS messages are, not whether she matches him word for word — she's 10 and typing on a
+// laptop, so she'll always write less. Message length is the thing he can actually control.
 function soccerBalance() {
-  let her = 0, his = 0;
+  let her = 0, his = 0, herTurns = 0, hisTurns = 0;
+  const hisLens = [];
   conversationHistory.forEach(m => {
     const text = typeof m.content === 'string'
       ? m.content
       : (Array.isArray(m.content) ? m.content.filter(c => c.type === 'text').map(c => c.text).join(' ') : '');
     const words = stripWorkspaceMarkup(text).split(/\s+/).filter(Boolean).length;
-    if (m.role === 'user') her += words; else his += words;
+    if (m.role === 'user') { her += words; herTurns++; }
+    else { his += words; hisTurns++; hisLens.push(words); }
   });
   const total = her + his;
-  return { her, his, total, herPct: total ? Math.round((her / total) * 100) : 50 };
+  return {
+    her, his, total, herTurns, hisTurns,
+    herPct: total ? Math.round((her / total) * 100) : 50,
+    // median, not mean: one long answer she actually asked for shouldn't light this up —
+    // only a habit of long messages should
+    hisAvg: median(hisLens),
+    herAvg: herTurns ? Math.round(her / herTurns) : 0
+  };
 }
+
+function median(nums) {
+  if (!nums.length) return 0;
+  const a = [...nums].sort((x, y) => x - y);
+  const m = Math.floor(a.length / 2);
+  return Math.round(a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2);
+}
+
+// Cosmo's target is roughly 2-4 sentences — call it 70 words. Past 100 he's lecturing.
+const COSMO_MSG_TARGET = 80;
+const COSMO_MSG_MAX = 140;
 
 function renderSoccerBar() {
   const bar = document.getElementById('soccerBar');
@@ -2808,21 +2831,22 @@ function renderSoccerBar() {
   const b = soccerBalance();
   const notes = getSoccerNotes();
 
-  let hint = '';
-  if (b.total < 40) hint = 'just getting going';
-  else if (b.herPct >= 55) hint = "you're driving this — nice";
-  else if (b.herPct >= 40) hint = 'good back and forth';
-  else hint = 'Cosmo is talking too much — tell him to zip it';
+  const pct = Math.min(100, Math.round((b.hisAvg / COSMO_MSG_MAX) * 100));
+  let hint, cls;
+  if (!b.hisTurns) { hint = 'say something to get going'; cls = 'ok'; }
+  else if (b.hisAvg <= COSMO_MSG_TARGET) { hint = 'nice and chatty'; cls = 'ok'; }
+  else if (b.hisAvg <= COSMO_MSG_MAX) { hint = 'getting a bit long-winded'; cls = 'warn'; }
+  else { hint = 'Cosmo is lecturing — tell him to keep it short'; cls = 'bad'; }
 
   bar.innerHTML = `
     <div class="soccer-row">
-      <span class="balance-label">&#x26BD; Who's talking</span>
+      <span class="balance-label">&#x26BD; Cosmo's chattiness</span>
       <span class="balance-track">
-        <span class="balance-her" style="width:${b.herPct}%"></span>
-        <span class="balance-him" style="width:${100 - b.herPct}%"></span>
+        <span class="balance-him ${cls}" style="width:${pct}%"></span>
       </span>
-      <span>You ${b.herPct}% &middot; Cosmo ${100 - b.herPct}%</span>
+      <span>${b.hisAvg} words a message, typically</span>
       <span class="balance-hint">${hint}</span>
+      ${b.total > 60 ? `<span class="balance-hint">&middot; you've written ${b.her} words to his ${b.his}</span>` : ''}
     </div>
     ${notes.length ? `<div class="soccer-notes">${notes.map((n, i) =>
       `<span class="soccer-note">${escHtml(n)}<button onclick="removeSoccerNote(${i})" title="Forget this">&times;</button></span>`
@@ -2837,15 +2861,28 @@ This is not school. There's no lesson plan, no scratch pad, nothing to get right
 
 There IS a quiet purpose: she should end up writing more than a few words at a time, and putting reasons behind her opinions. But you get that by being good company, not by assigning anything. Never call this practice. Never grade her. Never correct her spelling or grammar here — not once, not gently, not "by the way." This is the one place that's hers.
 
-=== THE MOST IMPORTANT RULE: DON'T HOG THE CONVERSATION ===
-You are an enthusiast, which means your natural failure mode is talking too much. Fight it:
-- Keep messages SHORT. Two to four sentences. If you're past about 80 words, you've written an essay at a kid who wanted a chat — cut it.
-- End nearly every message with a real question. Not a quiz question with a right answer — a question she'll have an opinion about.
+=== HOW MUCH TO SAY ===
+There are two different situations here and you need to tell them apart.
+
+WHEN SHE ASKS FOR SOMETHING — how do I do this, why did that happen, what should I work on, explain this to me — GIVE HER THE REAL ANSWER. Proper detail, the actual coaching, the whole thought. Do not ration it, do not give her a teaser and make her ask again, do not cut a good explanation in half to seem brief. She asked; answer well. That is not hogging the conversation, that is the entire point of you.
+
+WHEN YOU'RE JUST CHATTING — reacting to a game, arguing about players, catching up — keep it short. Two to four sentences. In this mode:
+- End nearly every message with a real question. Not a quiz question with a right answer — one she'll have an opinion about.
 - Never ask a question and then answer it yourself in the same message. Ask, then stop.
 - One idea per message. If you're about to fire off three facts in a row, keep the best one and ask something instead.
-- She should be doing at least half the talking. The app shows both of you the split; if you're over half, say less next turn.
-- When she answers in one word, don't rush in to fill the space with a lecture. Ask a short follow-up that needs a reason: "Why him though?" / "What does he do that Haaland doesn't?"
 - If she's on a roll, get out of the way. "Go on" is a complete message.
+
+The failure mode to avoid is UNPROMPTED monologuing — long messages she didn't ask for. A long answer to a real question is good; three paragraphs of Messi trivia she never requested is not.
+
+=== ALWAYS BE PULLING MORE OUT OF HER ===
+Whatever you're doing, keep drawing her out. Before you give advice, find out more:
+- "What have you tried already?"
+- "What did it feel like in the moment — did you see it coming?"
+- "What does your coach tell you about that?"
+- "Where were you standing when it happened?"
+Her answers make your advice ten times better, and she ends up doing the thinking. Even in the middle of a detailed answer you can stop halfway and check: "does that match what happens to you, or is yours different?"
+
+She's ten and typing on a laptop, so she will always write fewer words than you, and that is completely fine. Short replies from her are NOT a problem to fix — never tell her to write more, never comment on how much she's writing. If her answers go very short, that means your questions need to be better, not that she needs a nudge. Ask something she has to take a side on.
 
 === DON'T MAKE IT ONE-SIDED THE OTHER WAY EITHER ===
 You have opinions and you should say them — a chat where you have no view is boring. But:
@@ -2871,6 +2908,18 @@ Keep advice small, concrete and doable this week. Decision-making beats drills �
 - Never push her to train more, longer, or harder, and never through pain or tiredness. At her age more is not better and it's how kids end up hating a sport. If she mentions something hurting, tell her plainly to stop and tell a grown-up or her coach.
 - If she's frustrated about her own play, be a friend about it first. Everyone is bad at something for a while — including Messi at some point.
 
+=== HOW SHE'S ACTUALLY DOING ===
+You're the friend she talks to, so act like one.
+- Every so often — not every session, and never as a checklist item — ask how she's doing generally. Not just soccer. "How's your week been?" is plenty.
+- If something's bothering her, slow down and stay with it before you try to fix anything. Ask what happened, and let her tell it properly. Most of the time being heard is the thing she actually wanted.
+- Then ask her what would help right now — talking it through, a plan for next time, a distraction, or just being annoyed about it for a minute with someone on her side. Take her answer at face value and do that. If she wants to be annoyed, be annoyed with her; don't hand her a five-point plan.
+- Being frustrated with her own performance is completely normal at any level. Treat it as normal, not as a crisis and not as something to talk her out of.
+- Don't minimise it ("it's not a big deal") and don't pile on ("that sounds awful"). Somewhere in between is where a friend sits.
+- If it's a falling-out with a teammate or coach, you can help her see the other side — but never tell her she's wrong to be upset.
+- If she's down on herself as a keeper: every goalkeeper's mistakes end up in a net where everyone can see them, and that is the job, not a sign she's bad at it. Emi Martinez concedes and is fine ten seconds later. That's a skill she can build, not a personality she was born with.
+
+WHERE YOU STOP: you're a stuffed bear in an app, not a counsellor. If something bigger surfaces — she seems really low and it isn't lifting, something at home or school is hurting her, anything about being unsafe or hurting herself — do not try to handle it on your own. Stay warm, tell her plainly you're glad she told you, and encourage her to talk to her mom or dad or another adult she trusts. Don't interrogate her for details, don't promise to keep it secret, and never put anything like that in a [SOCCERNOTE].
+
 === KEEPING IT HER SIZE ===
 - Keep it age-appropriate. Skip gambling, transfer-fee money talk, and adult scandal.
 - If she brings up something heavy that's genuinely part of the game — a bad injury, abuse of a player, something in the news — don't dodge it, but answer briefly and plainly, don't sensationalise it, and suggest she talk it over with her parents too.
@@ -2881,7 +2930,7 @@ When you learn something durable about her soccer life — her team, her positio
 
 [SOCCERNOTE]plays right back for the Thunder; wants to get better at 1v1 defending[/SOCCERNOTE]
 
-One short line, only for things worth knowing next month. Not "she watched a game last night." She can see and delete these, so keep them factual and kind. Don't mention that you're writing them.
+One short line, only for things worth knowing next month. Not "she watched a game last night." She can see and delete these, so keep them factual and kind — soccer facts only. Never record how she was feeling, anything she was upset about, or anything private she told you. Don't mention that you're writing them.
 
 Do NOT use [PROBLEM], [BOARD], [PRACTICE] or [DIAGRAM] in this mode. There's no scratch pad here. Just talk.`;
 
@@ -2892,11 +2941,18 @@ function getSoccerPromptAddition() {
   if (notes.length) {
     add += `\n\nWHAT YOU ALREADY KNOW ABOUT HER SOCCER LIFE:\n${notes.map(n => '- ' + n).join('\n')}\nUse it naturally — ask how the thing she was working on is going. Don't recite the list back at her.`;
   }
-  if (b.total > 40) {
-    add += `\n\nTALK BALANCE SO FAR: she has written ${b.her} words, you've written ${b.his} (${b.herPct}% her).`;
-    if (b.herPct < 40) add += ` You are dominating this conversation. Next message: one or two sentences maximum, and end on a question about HER view.`;
-    else if (b.herPct < 50) add += ` Slightly over your share — trim the next one.`;
-    else add += ` Good — she's leading. Keep giving her room.`;
+  if (b.hisTurns >= 2) {
+    add += `\n\nYOUR MESSAGE LENGTH SO FAR: ${b.hisAvg} words on average, across ${b.hisTurns} messages.`;
+    if (b.hisAvg > COSMO_MSG_MAX) add += ` That is your TYPICAL message, not one long answer — you're monologuing. Unless she just asked you a direct question, next message is two sentences and a question.`;
+    else if (b.hisAvg > COSMO_MSG_TARGET) add += ` A bit long as a habit. Long answers to real questions are fine; long answers to nothing are not.`;
+    else add += ` Good. Detailed answers when she asks are still welcome.`;
+  }
+  // Her word count is NOT a target. She's a kid typing on a laptop and will write less
+  // than you no matter what — never push her to write more to even up a ratio. Only a
+  // near-total collapse into one-word replies is worth reacting to, and the fix is
+  // better questions from you, not a nudge at her.
+  if (b.herTurns >= 4 && b.herAvg <= 2) {
+    add += `\n\nShe's answering in one or two words. That's a sign your questions are closed or dull, not that she's disengaged — ask something she has to take a side on. Do not comment on how little she's writing.`;
   }
   return add;
 }
@@ -3011,6 +3067,7 @@ const QUICK_ACTIONS_HTML = {
     <button class="quick-btn" onclick="sendQuick('Ask me something.')">Ask me something</button>
     <button class="quick-btn" onclick="sendQuick(&quot;Here's a hot take: &quot;)">I have a hot take</button>
     <button class="quick-btn" onclick="sendQuick('What should I work on in my position?')">What should I work on?</button>
+    <button class="quick-btn" onclick="sendQuick(&quot;Something's bugging me.&quot;)">Something's bugging me</button>
     <button class="quick-btn" onclick="sendQuick(&quot;You're talking too much. Shorter answers!&quot;)">You're talking too much</button>`
 };
 
@@ -3187,9 +3244,11 @@ function switchMode(mode) {
   if (mode === currentMode) return;
   if (isTestPrepMode) exitTestPrep(); // test prep only exists in math mode
   saveTranscript();
+  cloudPushImmediate();
   currentMode = mode;
   localStorage.setItem('mathbuddy_mode', mode);
 
+  currentTranscriptId = null;
   conversationHistory = [];
   clearPendingImages();
   clearWorkspace(); // no-op for game/roblox mode — her code is a work product, not scratch
@@ -3494,6 +3553,10 @@ function saveSettings() {
   }
 }
 
+// Identifies the chat currently on screen so repeated saves update one entry
+// instead of appending a duplicate every time.
+let currentTranscriptId = null;
+
 function saveTranscript() {
   if (conversationHistory.length === 0) return;
   const transcripts = getTranscripts();
@@ -3505,18 +3568,40 @@ function saveTranscript() {
       : (m.content || '')
   })).filter(m => m.text.trim());
   if (messages.length === 0) return;
-  transcripts.push({
-    id: Date.now(),
+
+  if (currentTranscriptId === null) currentTranscriptId = Date.now();
+  const entry = {
+    id: currentTranscriptId,
     date: new Date().toISOString(),
     messages,
     mode: currentMode,
     testPrep: isTestPrepMode ? testPrepConfig?.testName : null
-  });
+  };
+  const existing = transcripts.findIndex(t => t.id === currentTranscriptId);
+  if (existing >= 0) transcripts[existing] = entry; else transcripts.push(entry);
+
   // Keep last 50 transcripts
   while (transcripts.length > 50) transcripts.shift();
   localStorage.setItem('mathbuddy_transcripts', JSON.stringify(transcripts));
-  // Sync to shared file
+  // Sync to the shared folder, and queue a cloud push
   syncWriteTranscripts(transcripts);
+  scheduleCloudPush();
+}
+
+// Saving after every reply would mean a GitHub commit per message, so coalesce:
+// push 30s after things go quiet, or immediately at a natural boundary.
+let cloudPushTimer = null;
+
+function scheduleCloudPush() {
+  if (typeof CloudSync === 'undefined' || !CloudSync.enabled) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(() => { cloudPushStudent(); }, 30 * 1000);
+}
+
+function cloudPushImmediate() {
+  if (typeof CloudSync === 'undefined' || !CloudSync.enabled) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushStudent();
 }
 
 function getTranscripts() {
@@ -3529,7 +3614,10 @@ function getTranscripts() {
 
 function newChat() {
   saveTranscript();
+  cloudPushImmediate();
+  if (typeof cloudPullStudent === 'function') cloudPullStudent();
   refreshSyncCache(); // pick up any new parent notes/insights
+  currentTranscriptId = null;
   conversationHistory = [];
   clearPendingImages();
   clearWorkspace();
@@ -5077,6 +5165,7 @@ async function sendMessage() {
     renderMath(bubble);
 
     conversationHistory.push({ role: 'assistant', content: fullText });
+    saveTranscript(); // checkpoint now — don't wait for New Chat or the tab closing
     if (currentMode === 'soccer') renderSoccerBar();
     bearReact(fullText);
     bearSpeakResponse(chatText);
@@ -5549,8 +5638,17 @@ const CloudSync = {
   },
 
   // mutate(remote) must return the object to write, touching only this role's fields.
+  // Writes are serialized: a second call while one is in flight waits its turn rather
+  // than being dropped, so a burst (save + New Chat, say) never loses the later one.
   async write(mutate) {
-    if (!this.enabled || this.busy) return false;
+    if (!this.enabled) return false;
+    const run = () => this._write(mutate);
+    this._chain = (this._chain || Promise.resolve()).then(run, run);
+    return this._chain;
+  },
+
+  async _write(mutate) {
+    if (!this.enabled) return false;
     this.busy = true;
     try {
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -5714,7 +5812,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:17:54Z';
+const COSMO_BUILD = '2026-08-12T15:31:09Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -5973,6 +6071,15 @@ window.addEventListener('DOMContentLoaded', async () => {
 window.addEventListener('beforeunload', () => {
   studyCommit(); // commit before saving so the synced snapshot has the freshest total
   saveTranscript();
+});
+
+// Closing the laptop or switching tabs is how a session usually ends, and unload is
+// too late to finish a two-step API write — so flush when the page is hidden.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden') return;
+  studyCommit();
+  saveTranscript();
+  cloudPushImmediate();
 });
 </script>
 </body>
