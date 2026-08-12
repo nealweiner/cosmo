@@ -979,6 +979,10 @@
     <p style="font-size:0.82rem;color:#636e72;margin-bottom:10px;">
       Point this portal and Cosmo at the same private GitHub repo. Her activity flows here; your notes and insights flow to her.
     </p>
+    <p style="font-size:0.78rem;color:var(--text-light);margin-bottom:10px;">
+      The <strong>same token</strong> goes in both apps &mdash; you don't make a new one. Settings are stored per browser
+      <em>and per web address</em>, so each place you open these apps has to be told once. After that it's automatic.
+    </p>
     <div class="sync-status-block" id="cloudStatus">Not connected</div>
     <div id="syncStudentUpdate" class="sync-last-update" style="display:none;margin:8px 0 12px;"></div>
     <input type="text" id="cloudRepo" placeholder="owner/cosmo-data" oninput="this.dataset.touched=1" style="width:100%;margin-bottom:8px;">
@@ -987,14 +991,21 @@
       <button class="modal-btn primary" onclick="saveCloudConfig()" style="background:linear-gradient(135deg,var(--secondary),#00cec9);flex:1;">Connect</button>
       <button class="modal-btn secondary" onclick="cloudSyncNow()" style="flex:1;">Refresh</button>
       <button class="modal-btn secondary" onclick="disconnectCloud()" style="flex:1;">Disconnect</button>
+      <button class="modal-btn secondary" onclick="runSyncDiagnostics()" style="flex:1;">Run Check</button>
     </div>
+    <pre id="cloudDiag" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:0.72rem;
+      background:#2d3436;color:#dfe6e9;padding:10px;border-radius:8px;margin-bottom:16px;max-height:220px;
+      overflow:auto;font-family:ui-monospace,Menlo,monospace;"></pre>
 
     <div id="cloudLinkRow" style="display:none;margin-bottom:22px;padding:12px;background:var(--bg);border-radius:10px;">
       <p style="font-size:0.82rem;color:#636e72;margin-bottom:8px;">
         <strong>Set up her laptop:</strong> paste Cosmo's web address, copy the link, open it once in her browser. It configures her app and wipes itself out of the URL.
       </p>
       <input type="text" id="cosmoAppUrl" placeholder="https://you.github.io/cosmo/" style="width:100%;margin-bottom:8px;">
-      <button class="modal-btn primary" onclick="copyCosmoSetupLink()" style="width:100%;">Copy Setup Link</button>
+      <div style="display:flex;gap:8px;">
+        <button class="modal-btn primary" onclick="copyCosmoSetupLink('student')" style="flex:1;">Link for Cosmo</button>
+        <button class="modal-btn secondary" onclick="copyCosmoSetupLink('parent')" style="flex:1;">Link for this Portal</button>
+      </div>
       <div id="cloudLinkStatus" style="font-size:0.78rem;color:var(--secondary);margin-top:8px;"></div>
     </div>
 
@@ -1417,10 +1428,89 @@ const CloudSync = {
   }
 };
 
+
+// ---- token masking: the field shows bullets once a token is stored, so a second
+// click of Connect used to save the bullets AS the token and silently 401 forever ----
+const CLOUD_TOKEN_MASK = '••••••••••••••••';
+
+function readCloudTokenField() {
+  const raw = (document.getElementById('cloudToken').value || '').trim();
+  if (!raw || raw === CLOUD_TOKEN_MASK || /^•+$/.test(raw)) return CloudSync.cfg.token || '';
+  return raw;
+}
+
+// ---- plain-English connection check, so a broken sync says why ----
+async function runSyncDiagnostics() {
+  const out = document.getElementById('cloudDiag');
+  if (out) { out.style.display = 'block'; out.textContent = 'Running checks…'; }
+  const L = [];
+  const say = t => { L.push(t); if (out) out.textContent = L.join('\n'); };
+
+  const c = CloudSync.cfg;
+  say(`Role         : ${CloudSync.ROLE}`);
+  if (!c.repo || !c.token) {
+    say('Config       : MISSING — no repo/token saved in this browser.');
+    say('→ Paste the repo (owner/cosmo-data) and token above, then Connect.');
+    return;
+  }
+  say(`Repo         : ${c.repo}`);
+  say(`Token        : ${c.token.length} chars, starts "${c.token.slice(0, 7)}…"`);
+  if (/^•+$/.test(c.token)) {
+    say('→ BROKEN: the saved token is the masked bullets, not a real token.');
+    say('  Paste the real token above and hit Connect again.');
+    return;
+  }
+  if (!/^gh[pousr]_|^github_pat_/.test(c.token)) {
+    say('→ Warning: that does not look like a GitHub token (expected github_pat_… or ghp_…).');
+  }
+
+  try {
+    const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: CloudSync.headers(), cache: 'no-store' });
+    say(`Repo access  : HTTP ${r.status}`);
+    if (r.status === 401) { say('→ Token is invalid or expired. Make a new one.'); return; }
+    if (r.status === 403) { say('→ Token is valid but not allowed on this repo. Check it lists this repo and has Contents: Read and write.'); return; }
+    if (r.status === 404) { say('→ Repo not found (or the token cannot see it). Check the owner/name spelling, and that the repo exists.'); return; }
+    if (!r.ok) { say('→ Unexpected response; try again shortly.'); return; }
+  } catch (e) { say(`Repo access  : network error — ${e.message}`); return; }
+
+  let data = null;
+  try {
+    data = await CloudSync.read();
+    say(`Sync file    : found (${CloudSync.sha ? 'sha ' + CloudSync.sha.slice(0, 7) : 'not created yet'})`);
+  } catch (e) { say(`Sync file    : FAILED — ${e.message}`); return; }
+
+  if (!data || !Object.keys(data).length) {
+    say('Contents     : empty — nothing has been written yet by either side.');
+  } else {
+    say(`Transcripts  : ${(data.transcripts || []).length}`);
+    say(`Daily data   : ${data.daily ? 'yes (day ' + (data.daily.dayCount || 0) + ', streak ' + (data.daily.streak || 0) + ')' : 'none yet'}`);
+    say(`IM progress  : ${data.im ? Object.keys(data.im.progress || {}).length + ' sections ticked' : 'none yet'}`);
+    say(`Parent notes : ${data.parentNotes ? data.parentNotes.length + ' chars' : 'none'}`);
+    say(`Cosmo wrote  : ${data.studentLastWrite ? new Date(data.studentLastWrite).toLocaleString() : 'never'}`);
+    say(`Portal wrote : ${data.parentLastWrite ? new Date(data.parentLastWrite).toLocaleString() : 'never'}`);
+  }
+
+  say('Testing write…');
+  const okWrite = await CloudSync.write(remote => {
+    remote.diagnostics = { by: CloudSync.ROLE, at: new Date().toISOString() };
+    return remote;
+  });
+  say(okWrite ? 'Write        : OK — this browser can write.' : `Write        : FAILED — ${CloudSync.lastError || 'unknown'}`);
+
+  if (okWrite && (!data || !(data.transcripts || []).length) && CloudSync.ROLE === 'parent') {
+    say('');
+    say('Connection is fine, but Cosmo has not uploaded anything yet.');
+    say('On her laptop: open Cosmo → Sync → Run Check, and make sure it says Connected.');
+  }
+  say('');
+  say('Done.');
+}
+
 function saveCloudConfig() {
   const repo = (document.getElementById('cloudRepo').value || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
-  const token = (document.getElementById('cloudToken').value || '').trim();
+  const token = readCloudTokenField();
   if (!repo || !token) { alert('Both the repo (owner/name) and a token are needed.'); return; }
+  if (/^\u2022+$/.test(token)) { alert('That is the masked placeholder, not a token. Paste the real one.'); return; }
   CloudSync.cfg = { repo, token, branch: 'main', path: 'cosmo-sync.json' };
   CloudSync.sha = null;
   testCloudConnection();
@@ -1501,21 +1591,26 @@ function updateCloudUI() {
   const repoEl = document.getElementById('cloudRepo');
   const tokEl = document.getElementById('cloudToken');
   if (repoEl && !repoEl.dataset.touched) repoEl.value = CloudSync.cfg.repo || '';
-  if (tokEl && !tokEl.dataset.touched) tokEl.value = CloudSync.cfg.token ? '••••••••••••••••' : '';
+  if (tokEl && !tokEl.dataset.touched) tokEl.value = CloudSync.cfg.token ? CLOUD_TOKEN_MASK : '';
   const linkRow = document.getElementById('cloudLinkRow');
   if (linkRow) linkRow.style.display = CloudSync.enabled ? 'block' : 'none';
 }
 
-// Hand Remi's laptop its whole configuration in one link.
-function copyCosmoSetupLink() {
-  const base = (document.getElementById('cosmoAppUrl').value || '').trim();
-  if (!base) { alert("Paste Cosmo's URL first (the GitHub Pages address for index.html)."); return; }
+// Hand another browser its whole configuration in one link. `which` picks the app the
+// link points at: Cosmo for her laptop, or the portal for another of your own browsers
+// (settings are stored per browser AND per address, so each one needs telling once).
+function copyCosmoSetupLink(which) {
+  let base = (document.getElementById('cosmoAppUrl').value || '').trim();
+  if (!base) { alert("Paste Cosmo's URL first (the address of index.html)."); return; }
+  if (which === 'parent') base = base.replace(/index\.html.*$/, '').replace(/\/?$/, '/') + 'parent-portal.html';
   const link = CloudSync.buildSetupLink(base);
   if (!link) { alert('Connect to the sync repo first.'); return; }
   navigator.clipboard.writeText(link).then(() => {
     const s = document.getElementById('cloudLinkStatus');
-    if (s) { s.textContent = 'Copied. Open it once on her laptop — it configures Cosmo and clears itself from the URL.'; }
-    localStorage.setItem('cosmo_app_url', base);
+    if (s) s.textContent = which === 'parent'
+      ? 'Copied. Open it in any browser where you want this portal — it configures itself and clears the link from the URL.'
+      : 'Copied. Open it once on her laptop — it configures Cosmo and clears the link from the URL.';
+    localStorage.setItem('cosmo_app_url', (document.getElementById('cosmoAppUrl').value || '').trim());
   }).catch(() => { prompt('Copy this link:', link); });
 }
 
@@ -1533,7 +1628,7 @@ document.addEventListener('visibilitychange', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:31:09Z';
+const COSMO_BUILD = '2026-08-12T15:53:30Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -2276,8 +2371,8 @@ function renderTranscriptList() {
     let preview = 'Empty session';
     for (const msg of messages) {
       if (msg.role === 'user') {
-        const text = typeof msg.content === 'string' ? msg.content : '';
-        preview = text.slice(0, 80) || 'Image message';
+        const text = cleanTranscriptMessage(transcriptMessageText(msg)).replace(/\s+/g, ' ').trim();
+        preview = text.slice(0, 80) || 'Image only';
         break;
       }
     }
@@ -2336,22 +2431,7 @@ function selectTranscript(idx) {
     const bubble = document.createElement('div');
     bubble.className = 'transcript-msg-bubble';
 
-    let text = '';
-    if (typeof msg.content === 'string') {
-      text = msg.content;
-    } else if (Array.isArray(msg.content)) {
-      // Extract text blocks from content array
-      for (const block of msg.content) {
-        if (block.type === 'text') {
-          text += block.text;
-        } else if (block.type === 'image') {
-          text += '[Image attached]';
-        }
-      }
-    }
-
-    // Strip special tags
-    text = cleanTranscriptMessage(text);
+    let text = cleanTranscriptMessage(transcriptMessageText(msg));
 
     bubble.innerHTML = formatText(text);
     renderKaTeX(bubble);
@@ -2374,18 +2454,39 @@ function backToTranscriptList() {
   document.getElementById('backBtn').classList.remove('visible');
 }
 
+// The student app saves each message as {role, text}. Some older entries (and raw
+// API shapes) use `content`, which may be a string or an array of blocks — handle all
+// of them, otherwise every bubble renders empty.
+function transcriptMessageText(msg) {
+  if (!msg) return '';
+  if (typeof msg.text === 'string' && msg.text) return msg.text;
+  const c = msg.content;
+  if (typeof c === 'string') return c;
+  if (Array.isArray(c)) {
+    return c.map(b => b && b.type === 'text' ? b.text : (b && b.type === 'image' ? '[Image attached]' : '')).join('');
+  }
+  return '';
+}
+
+// Transcripts store Cosmo's raw reply, markup and all. Keep the wrapped CONTENT for
+// the blocks worth reading (a worked example, a practice problem), and drop the ones
+// that are purely machinery. The old version only matched bare tags, so anything with
+// a title="" attribute survived and leaked into the portal.
 function cleanTranscriptMessage(text) {
   if (!text) return '';
-  // Strip special tags used by the student app
   return text
-    .replace(/\[BOARD\]/g, '')
-    .replace(/\[PRACTICE\]/g, '')
-    .replace(/\[DIAGRAM\]/g, '')
-    .replace(/\[PROBLEM\]/g, '')
-    .replace(/\[\/BOARD\]/g, '')
-    .replace(/\[\/PRACTICE\]/g, '')
-    .replace(/\[\/DIAGRAM\]/g, '')
-    .replace(/\[\/PROBLEM\]/g, '')
+    // machinery — remove the block entirely
+    .replace(/\[DAILYLOG\s+block="\w+"\][\s\S]*?\[\/DAILYLOG\]/g, '')
+    .replace(/\[SOCCERNOTE\][\s\S]*?\[\/SOCCERNOTE\]/g, '')
+    .replace(/\[CODE(?:\s+title="[^"]*")?\][\s\S]*?\[\/CODE\]/g, '\n(code sent to her editor)\n')
+    .replace(/\[LUA\s+path="([^"]+)"(?:\s+title="[^"]*")?\][\s\S]*?\[\/LUA\]/g, '\n(Roblox script: $1)\n')
+    .replace(/\[DIAGRAM\s+[^\]]*\]/g, '\n(diagram on her scratch pad)\n')
+    .replace(/\[TAGGER\s+[^\]]*sentence="([^"]*)"[^\]]*\]/g, '\n(word tagging: "$1")\n')
+    .replace(/\[TAGGER\s+[^\]]*\]/g, '\n(word tagging exercise)\n')
+    // teaching blocks — keep what's inside, drop the wrapper
+    .replace(/\[(BOARD|PRACTICE|PROBLEM)(?:\s+title="([^"]*)")?\]/g, (m, tag, title) => title ? `\n**${title}**\n` : '\n')
+    .replace(/\[\/(BOARD|PRACTICE|PROBLEM)\]/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
 

@@ -420,7 +420,12 @@
     gap: 10px;
     max-width: 85%;
     animation: fadeIn 0.3s ease;
+    /* The companion bear is position:fixed in the bottom-left, so leave its lane
+       clear — otherwise it lands on top of the bear avatar of whichever message
+       happens to scroll past it. */
+    margin-left: 72px;
   }
+  .message.user { margin-left: 0; }
 
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(8px); }
@@ -975,6 +980,9 @@
     transition: opacity 0.3s;
   }
   .companion-bear.hidden { opacity: 0; }
+  /* Nothing to accompany on the welcome screen, and it collided with the big bear
+     head there — fade it out until the conversation actually starts. */
+  .companion-bear.idle-hidden { opacity: 0; }
   .bear-body {
     position: relative;
     width: 70px;
@@ -1614,6 +1622,8 @@
     .topic-bar { padding: 8px 12px; }
     .parent-section { padding: 16px; }
     .companion-bear { width: 50px; height: 72px; bottom: 80px; left: 6px; }
+    .message { margin-left: 52px; }
+    .message.user { margin-left: 0; }
     .bear-body { width: 50px; height: 72px; }
     .bear-torso { width: 36px; height: 28px; left: 7px; }
     .bear-belly { width: 22px; height: 16px; left: 7px; }
@@ -1843,7 +1853,8 @@
 
     <p style="font-size:0.78rem;color:#00b894;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Cloud sync</p>
     <p style="font-size:0.82rem;color:#636e72;margin-bottom:10px;">
-      Syncs with the Parent Portal over the internet. This is normally set up for you with a one-time link &mdash; you shouldn't need to touch it.
+      This happens <strong>automatically</strong> &mdash; you never need to press anything here.
+      The buttons are only for fixing things if something goes wrong.
     </p>
     <div id="cloudStatus" style="font-size:0.82rem;margin-bottom:10px;padding:10px;background:#f8f9fa;border-radius:10px;word-break:break-word;">Not connected</div>
     <input type="text" id="cloudRepo" placeholder="owner/cosmo-data" oninput="this.dataset.touched=1" style="width:100%;margin-bottom:8px;">
@@ -1852,7 +1863,11 @@
       <button class="modal-btn primary" onclick="saveCloudConfig()" style="background:linear-gradient(135deg,#00b894,#00cec9);flex:1;">Connect</button>
       <button class="modal-btn secondary" onclick="cloudSyncNow()" style="flex:1;">Sync Now</button>
       <button class="modal-btn secondary" onclick="disconnectCloud()" style="flex:1;">Disconnect</button>
+      <button class="modal-btn secondary" onclick="runSyncDiagnostics()" style="flex:1;">Run Check</button>
     </div>
+    <pre id="cloudDiag" style="display:none;white-space:pre-wrap;word-break:break-word;font-size:0.72rem;
+      background:#2d3436;color:#dfe6e9;padding:10px;border-radius:8px;margin-bottom:16px;max-height:220px;
+      overflow:auto;font-family:ui-monospace,Menlo,monospace;"></pre>
 
     <p style="font-size:0.78rem;color:#b2bec3;margin-bottom:6px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;">Local folder (alternative)</p>
     <p style="font-size:0.82rem;color:#636e72;margin-bottom:10px;">
@@ -3102,6 +3117,14 @@ const WELCOME_TEXT = {
   }
 };
 
+// Show the little bear only once there's a conversation for it to react to.
+function updateCompanionVisibility() {
+  const bear = document.getElementById('companionBear');
+  if (!bear) return;
+  const onWelcome = !!document.getElementById('welcome');
+  bear.classList.toggle('idle-hidden', onWelcome);
+}
+
 function renderWelcome() {
   const container = document.getElementById('chatContainer');
   const w = WELCOME_TEXT[currentMode];
@@ -3120,6 +3143,7 @@ function renderWelcome() {
       <h2>${w.title}</h2>
       <p>${w.text}</p>
     </div>`;
+  updateCompanionVisibility();
 }
 
 // Updates tabs, header buttons, topic chips, quick actions, and the workspace panel to match
@@ -3249,6 +3273,7 @@ function switchMode(mode) {
   localStorage.setItem('mathbuddy_mode', mode);
 
   currentTranscriptId = null;
+  pushedThisChat = false;
   conversationHistory = [];
   clearPendingImages();
   clearWorkspace(); // no-op for game/roblox mode — her code is a work product, not scratch
@@ -3561,12 +3586,19 @@ function saveTranscript() {
   if (conversationHistory.length === 0) return;
   const transcripts = getTranscripts();
   // Build readable messages from conversationHistory
-  const messages = conversationHistory.map(m => ({
-    role: m.role,
-    text: Array.isArray(m.content)
-      ? m.content.filter(c => c.type === 'text').map(c => c.text).join('\n')
-      : (m.content || '')
-  })).filter(m => m.text.trim());
+  const messages = conversationHistory.map(m => {
+    let text;
+    if (Array.isArray(m.content)) {
+      text = m.content.filter(c => c.type === 'text').map(c => c.text).join('\n');
+      // note the upload itself, otherwise "here's my worksheet" reads as a message
+      // about nothing in the parent portal
+      const imgs = m.content.filter(c => c.type === 'image').length;
+      if (imgs) text = (text ? text + '\n' : '') + `(${imgs} photo${imgs > 1 ? 's' : ''} attached)`;
+    } else {
+      text = m.content || '';
+    }
+    return { role: m.role, text };
+  }).filter(m => m.text.trim());
   if (messages.length === 0) return;
 
   if (currentTranscriptId === null) currentTranscriptId = Date.now();
@@ -3588,14 +3620,22 @@ function saveTranscript() {
   scheduleCloudPush();
 }
 
-// Saving after every reply would mean a GitHub commit per message, so coalesce:
-// push 30s after things go quiet, or immediately at a natural boundary.
+// Everything here is automatic — she never presses anything. A commit per message
+// would be silly, so replies coalesce: the FIRST reply in a conversation goes up
+// straight away (so a new chat appears for the parent within seconds), and after
+// that we push 20s after things go quiet.
 let cloudPushTimer = null;
+let pushedThisChat = false;
 
 function scheduleCloudPush() {
   if (typeof CloudSync === 'undefined' || !CloudSync.enabled) return;
   clearTimeout(cloudPushTimer);
-  cloudPushTimer = setTimeout(() => { cloudPushStudent(); }, 30 * 1000);
+  if (!pushedThisChat) {
+    pushedThisChat = true;
+    cloudPushStudent();
+    return;
+  }
+  cloudPushTimer = setTimeout(() => { cloudPushStudent(); }, 20 * 1000);
 }
 
 function cloudPushImmediate() {
@@ -3618,6 +3658,7 @@ function newChat() {
   if (typeof cloudPullStudent === 'function') cloudPullStudent();
   refreshSyncCache(); // pick up any new parent notes/insights
   currentTranscriptId = null;
+  pushedThisChat = false;
   conversationHistory = [];
   clearPendingImages();
   clearWorkspace();
@@ -4849,6 +4890,7 @@ setInterval(() => {
 // --- Message display ---
 
 function addMessage(role, text, images) {
+  setTimeout(updateCompanionVisibility, 0);
   const welcome = document.getElementById('welcome');
   if (welcome) welcome.remove();
 
@@ -5723,10 +5765,89 @@ const CloudSync = {
   }
 };
 
+
+// ---- token masking: the field shows bullets once a token is stored, so a second
+// click of Connect used to save the bullets AS the token and silently 401 forever ----
+const CLOUD_TOKEN_MASK = '••••••••••••••••';
+
+function readCloudTokenField() {
+  const raw = (document.getElementById('cloudToken').value || '').trim();
+  if (!raw || raw === CLOUD_TOKEN_MASK || /^•+$/.test(raw)) return CloudSync.cfg.token || '';
+  return raw;
+}
+
+// ---- plain-English connection check, so a broken sync says why ----
+async function runSyncDiagnostics() {
+  const out = document.getElementById('cloudDiag');
+  if (out) { out.style.display = 'block'; out.textContent = 'Running checks…'; }
+  const L = [];
+  const say = t => { L.push(t); if (out) out.textContent = L.join('\n'); };
+
+  const c = CloudSync.cfg;
+  say(`Role         : ${CloudSync.ROLE}`);
+  if (!c.repo || !c.token) {
+    say('Config       : MISSING — no repo/token saved in this browser.');
+    say('→ Paste the repo (owner/cosmo-data) and token above, then Connect.');
+    return;
+  }
+  say(`Repo         : ${c.repo}`);
+  say(`Token        : ${c.token.length} chars, starts "${c.token.slice(0, 7)}…"`);
+  if (/^•+$/.test(c.token)) {
+    say('→ BROKEN: the saved token is the masked bullets, not a real token.');
+    say('  Paste the real token above and hit Connect again.');
+    return;
+  }
+  if (!/^gh[pousr]_|^github_pat_/.test(c.token)) {
+    say('→ Warning: that does not look like a GitHub token (expected github_pat_… or ghp_…).');
+  }
+
+  try {
+    const r = await fetch(`https://api.github.com/repos/${c.repo}`, { headers: CloudSync.headers(), cache: 'no-store' });
+    say(`Repo access  : HTTP ${r.status}`);
+    if (r.status === 401) { say('→ Token is invalid or expired. Make a new one.'); return; }
+    if (r.status === 403) { say('→ Token is valid but not allowed on this repo. Check it lists this repo and has Contents: Read and write.'); return; }
+    if (r.status === 404) { say('→ Repo not found (or the token cannot see it). Check the owner/name spelling, and that the repo exists.'); return; }
+    if (!r.ok) { say('→ Unexpected response; try again shortly.'); return; }
+  } catch (e) { say(`Repo access  : network error — ${e.message}`); return; }
+
+  let data = null;
+  try {
+    data = await CloudSync.read();
+    say(`Sync file    : found (${CloudSync.sha ? 'sha ' + CloudSync.sha.slice(0, 7) : 'not created yet'})`);
+  } catch (e) { say(`Sync file    : FAILED — ${e.message}`); return; }
+
+  if (!data || !Object.keys(data).length) {
+    say('Contents     : empty — nothing has been written yet by either side.');
+  } else {
+    say(`Transcripts  : ${(data.transcripts || []).length}`);
+    say(`Daily data   : ${data.daily ? 'yes (day ' + (data.daily.dayCount || 0) + ', streak ' + (data.daily.streak || 0) + ')' : 'none yet'}`);
+    say(`IM progress  : ${data.im ? Object.keys(data.im.progress || {}).length + ' sections ticked' : 'none yet'}`);
+    say(`Parent notes : ${data.parentNotes ? data.parentNotes.length + ' chars' : 'none'}`);
+    say(`Cosmo wrote  : ${data.studentLastWrite ? new Date(data.studentLastWrite).toLocaleString() : 'never'}`);
+    say(`Portal wrote : ${data.parentLastWrite ? new Date(data.parentLastWrite).toLocaleString() : 'never'}`);
+  }
+
+  say('Testing write…');
+  const okWrite = await CloudSync.write(remote => {
+    remote.diagnostics = { by: CloudSync.ROLE, at: new Date().toISOString() };
+    return remote;
+  });
+  say(okWrite ? 'Write        : OK — this browser can write.' : `Write        : FAILED — ${CloudSync.lastError || 'unknown'}`);
+
+  if (okWrite && (!data || !(data.transcripts || []).length) && CloudSync.ROLE === 'parent') {
+    say('');
+    say('Connection is fine, but Cosmo has not uploaded anything yet.');
+    say('On her laptop: open Cosmo → Sync → Run Check, and make sure it says Connected.');
+  }
+  say('');
+  say('Done.');
+}
+
 function saveCloudConfig() {
   const repo = (document.getElementById('cloudRepo').value || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/+$/, '');
-  const token = (document.getElementById('cloudToken').value || '').trim();
+  const token = readCloudTokenField();
   if (!repo || !token) { alert('Both the repo (owner/name) and a token are needed.'); return; }
+  if (/^\u2022+$/.test(token)) { alert('That is the masked placeholder, not a token. Paste the real one.'); return; }
   CloudSync.cfg = { repo, token, branch: 'main', path: 'cosmo-sync.json' };
   CloudSync.sha = null;
   testCloudConnection();
@@ -5791,7 +5912,7 @@ function updateCloudUI() {
   const repoEl = document.getElementById('cloudRepo');
   const tokEl = document.getElementById('cloudToken');
   if (repoEl && !repoEl.dataset.touched) repoEl.value = CloudSync.cfg.repo || '';
-  if (tokEl && !tokEl.dataset.touched) tokEl.value = CloudSync.cfg.token ? '••••••••••••••••' : '';
+  if (tokEl && !tokEl.dataset.touched) tokEl.value = CloudSync.cfg.token ? CLOUD_TOKEN_MASK : '';
   const btn = document.getElementById('syncBtn');
   if (btn && CloudSync.enabled && !CloudSync.lastError) {
     btn.style.background = 'rgba(0,184,148,0.3)';
@@ -5800,7 +5921,10 @@ function updateCloudUI() {
 }
 
 // Push whenever she finishes a block or ticks a section, and every 3 minutes otherwise.
-setInterval(() => { if (CloudSync.enabled) cloudSyncNow(); }, 3 * 60 * 1000);
+// Background safety net: pushes anything the triggers above missed, and pulls down
+// any new parent notes. Also means a session that ended badly (lid closed mid-write)
+// uploads the moment she next opens Cosmo.
+setInterval(() => { if (CloudSync.enabled) cloudSyncNow(); }, 2 * 60 * 1000);
 window.addEventListener('beforeunload', () => {
   if (!CloudSync.enabled || !navigator.sendBeacon) return;
   // best effort — the interval + next load will catch anything missed
@@ -5812,7 +5936,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:31:09Z';
+const COSMO_BUILD = '2026-08-12T15:53:30Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -6009,6 +6133,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (!getApiKey()) {
     setTimeout(openSettings, 500);
   }
+
+  updateCompanionVisibility();
 
   // Cloud sync: a one-time setup link (…#cosmo=…) configures this browser and clears itself
   CloudSync.applySetupLink();
