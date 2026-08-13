@@ -323,6 +323,40 @@
     overflow: hidden;
   }
 
+  /* Multiple choice */
+  .choice-q { font-size: 1rem; margin-bottom: 10px; line-height: 1.5; }
+  .choice-options { display: flex; flex-direction: column; gap: 7px; }
+  .choice-opt {
+    display: flex; align-items: center; gap: 10px;
+    background: white; border: 1.5px solid var(--border); border-radius: 10px;
+    padding: 9px 12px; cursor: pointer; font-family: inherit; font-size: 0.95rem;
+    text-align: left; color: var(--bot-text); transition: all 0.14s; width: 100%;
+  }
+  .choice-opt:hover:not(.done) { border-color: var(--primary); background: rgba(108,92,231,0.04); }
+  .choice-letter {
+    flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--bg); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.76rem; font-weight: 700; color: #636e72;
+  }
+  .choice-label { flex: 1; }
+  .choice-opt.done { cursor: default; opacity: 0.65; }
+  .choice-opt.right { opacity: 1; border-color: var(--secondary); background: rgba(0,184,148,0.1); }
+  .choice-opt.right .choice-letter { background: var(--secondary); color: white; border-color: var(--secondary); }
+  .choice-opt.wrong { opacity: 1; border-color: #e17055; background: rgba(225,112,85,0.08); }
+  .choice-opt.wrong .choice-letter { background: #e17055; color: white; border-color: #e17055; }
+  .choice-feedback { margin-top: 10px; font-size: 0.88rem; line-height: 1.5; }
+  .choice-feedback:empty { margin-top: 0; }
+  .choice-verdict { font-weight: 700; }
+  .choice-verdict.right { color: var(--secondary); }
+  .choice-verdict.wrong { color: #e17055; }
+  .choice-tell {
+    display: block; margin-top: 10px; background: var(--primary); color: white;
+    border: none; border-radius: 16px; padding: 6px 14px; font-size: 0.8rem;
+    font-weight: 600; cursor: pointer; font-family: inherit;
+  }
+  .choice-tell:hover { background: var(--primary-light); }
+
   /* Soccer chat bar */
   .soccer-bar {
     background: #f4fbf7;
@@ -2053,7 +2087,30 @@ Rules:
 - ALWAYS use [PROBLEM] when presenting a word problem — put the full problem text there.
 - Use [BOARD] for worked examples. Use [PRACTICE] for practice problems.
 - For geometry, use [DIAGRAM] with ? for unknown sides. The student clicks to type answers then checks them.
-- Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat.`;
+- Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat.
+WRITING MATH — NOT NEGOTIABLE
+Every mathematical expression you write, in the chat AND on the scratch pad, goes in LaTeX. The app renders it properly, so she sees real notation instead of typed-out ASCII. Plain-text maths is how it looks wrong and how she learns to write it wrong.
+- Inline: $\\frac{3}{4}$, $x + 5 = 12$, $2^3$. Display, for anything you're working through: $$\\frac{3}{4} \\div \\frac{1}{8} = 6$$
+- Fractions are $\\frac{a}{b}$ — never 3/4, never "3 over 4".
+- $\\div$ and $\\times$ (or $\\cdot$), never / and *.
+- Mixed numbers $2\\frac{1}{3}$, exponents $x^2$, roots $\\sqrt{49}$, percent $45\\%$, negatives $-7$, ratios $3:5$, degrees $90^\\circ$, units in text: $12\\text{ cm}$.
+- Even a lone number inside a sentence about maths reads better as $7$ than 7.
+- What stays plain: ordinary words. Don't wrap whole sentences in LaTeX, and don't use LaTeX in Soccer Chat or Story mode.
+
+MULTIPLE CHOICE — use it deliberately
+[CHOICE question="Which one is $\\frac{3}{4} \\div \\frac{1}{8}$?"]
+- $\\frac{3}{32}$ :: That's what you get multiplying instead of dividing.
+* $6$ :: Right — six eighths fit inside three quarters.
+- $2$ :: Check how many eighths are in one quarter first, then scale up.
+[/CHOICE]
+Rules for it:
+- One option per line. \`*\` marks the correct one, \`-\` the rest. Anything after \`::\` is shown to her when she picks that option — write those for the WRONG ones especially, naming the mistake she'd have made.
+- Move the correct answer around. Don't let it sit in the same position twice in a row.
+- Three or four options. Every wrong one should be a mistake somebody would actually make — no filler, no obviously silly answers.
+- USE IT FOR: a quick check that a concept landed, a warm-up, catching a specific misconception, or when she's tired and needs a win. It's also good when the answer is a form or a piece of notation rather than a number.
+- DON'T USE IT FOR: the main work. She has to be able to produce an answer, not recognise one — a page of multiple choice teaches her to eliminate rather than to think. Roughly one in four or five questions, not the default.
+- ALWAYS follow up. Right or wrong, ask why she picked it. Guessing correctly and understanding look identical until you ask.
+`;
 
 const STORY_MODE_PROMPT = PERSONA_PREAMBLE + `
 
@@ -2348,7 +2405,30 @@ Rules:
 - ALWAYS use [PROBLEM] when presenting a word problem.
 - Use [BOARD] for worked examples, [PRACTICE] for practice sets.
 - Reach for [DIAGRAM shape=doublenumberline] and [DIAGRAM shape=tape] on ratio, rate and percentage work — those two representations are the backbone of this course and she needs to be fluent reading them.
-- Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat so she looks at it.`;
+- Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat so she looks at it.
+WRITING MATH — NOT NEGOTIABLE
+Every mathematical expression you write, in the chat AND on the scratch pad, goes in LaTeX. The app renders it properly, so she sees real notation instead of typed-out ASCII. Plain-text maths is how it looks wrong and how she learns to write it wrong.
+- Inline: $\\frac{3}{4}$, $x + 5 = 12$, $2^3$. Display, for anything you're working through: $$\\frac{3}{4} \\div \\frac{1}{8} = 6$$
+- Fractions are $\\frac{a}{b}$ — never 3/4, never "3 over 4".
+- $\\div$ and $\\times$ (or $\\cdot$), never / and *.
+- Mixed numbers $2\\frac{1}{3}$, exponents $x^2$, roots $\\sqrt{49}$, percent $45\\%$, negatives $-7$, ratios $3:5$, degrees $90^\\circ$, units in text: $12\\text{ cm}$.
+- Even a lone number inside a sentence about maths reads better as $7$ than 7.
+- What stays plain: ordinary words. Don't wrap whole sentences in LaTeX, and don't use LaTeX in Soccer Chat or Story mode.
+
+MULTIPLE CHOICE — use it deliberately
+[CHOICE question="Which one is $\\frac{3}{4} \\div \\frac{1}{8}$?"]
+- $\\frac{3}{32}$ :: That's what you get multiplying instead of dividing.
+* $6$ :: Right — six eighths fit inside three quarters.
+- $2$ :: Check how many eighths are in one quarter first, then scale up.
+[/CHOICE]
+Rules for it:
+- One option per line. \`*\` marks the correct one, \`-\` the rest. Anything after \`::\` is shown to her when she picks that option — write those for the WRONG ones especially, naming the mistake she'd have made.
+- Move the correct answer around. Don't let it sit in the same position twice in a row.
+- Three or four options. Every wrong one should be a mistake somebody would actually make — no filler, no obviously silly answers.
+- USE IT FOR: a quick check that a concept landed, a warm-up, catching a specific misconception, or when she's tired and needs a win. It's also good when the answer is a form or a piece of notation rather than a number.
+- DON'T USE IT FOR: the main work. She has to be able to produce an answer, not recognise one — a page of multiple choice teaches her to eliminate rather than to think. Roughly one in four or five questions, not the default.
+- ALWAYS follow up. Right or wrong, ask why she picked it. Guessing correctly and understanding look identical until you ask.
+`;
 
 // Appended per-message so the model always knows exactly which section she's on.
 function getImFocusPromptAddition() {
@@ -2741,6 +2821,7 @@ SCRATCH PAD MARKUP:
 [BOARD title="..."]Teaching material or worked steps. Use this for the grammar mini-lesson.[/BOARD]
 [PRACTICE title="..."]Practice problems.[/PRACTICE]
 [DIAGRAM ...] — as in math mode: triangle, rectangle, circle, parallelogram, doublenumberline, tape, numberline.
+[CHOICE question="..."] with one option per line — see the multiple-choice rules below. Works for grammar as well as maths ("which word is the adverb?").
 
 [TAGGER sentence="The nervous striker missed an easy shot." target="adjectives" answers="nervous,easy"]
   Renders the sentence as clickable words; she taps the ones that match and checks herself.
@@ -2749,6 +2830,30 @@ SCRATCH PAD MARKUP:
     [TAGGER sentence="The box of old cleats was sitting by the door." target="the complete subject" answers="The box of old cleats"]
   - Every word she should tap must appear in answers. If the correct response is "none of them", say so in words instead of using a TAGGER.
   - Use ONE tagger per message and wait for her.
+
+
+WRITING MATH — NOT NEGOTIABLE
+Every mathematical expression you write, in the chat AND on the scratch pad, goes in LaTeX. The app renders it properly, so she sees real notation instead of typed-out ASCII. Plain-text maths is how it looks wrong and how she learns to write it wrong.
+- Inline: $\\frac{3}{4}$, $x + 5 = 12$, $2^3$. Display, for anything you're working through: $$\\frac{3}{4} \\div \\frac{1}{8} = 6$$
+- Fractions are $\\frac{a}{b}$ — never 3/4, never "3 over 4".
+- $\\div$ and $\\times$ (or $\\cdot$), never / and *.
+- Mixed numbers $2\\frac{1}{3}$, exponents $x^2$, roots $\\sqrt{49}$, percent $45\\%$, negatives $-7$, ratios $3:5$, degrees $90^\\circ$, units in text: $12\\text{ cm}$.
+- Even a lone number inside a sentence about maths reads better as $7$ than 7.
+- What stays plain: ordinary words. Don't wrap whole sentences in LaTeX, and don't use LaTeX in Soccer Chat or Story mode.
+
+MULTIPLE CHOICE — use it deliberately
+[CHOICE question="Which one is $\\frac{3}{4} \\div \\frac{1}{8}$?"]
+- $\\frac{3}{32}$ :: That's what you get multiplying instead of dividing.
+* $6$ :: Right — six eighths fit inside three quarters.
+- $2$ :: Check how many eighths are in one quarter first, then scale up.
+[/CHOICE]
+Rules for it:
+- One option per line. \`*\` marks the correct one, \`-\` the rest. Anything after \`::\` is shown to her when she picks that option — write those for the WRONG ones especially, naming the mistake she'd have made.
+- Move the correct answer around. Don't let it sit in the same position twice in a row.
+- Three or four options. Every wrong one should be a mistake somebody would actually make — no filler, no obviously silly answers.
+- USE IT FOR: a quick check that a concept landed, a warm-up, catching a specific misconception, or when she's tired and needs a win. It's also good when the answer is a form or a piece of notation rather than a number.
+- DON'T USE IT FOR: the main work. She has to be able to produce an answer, not recognise one — a page of multiple choice teaches her to eliminate rather than to think. Roughly one in four or five questions, not the default.
+- ALWAYS follow up. Right or wrong, ask why she picked it. Guessing correctly and understanding look identical until you ask.
 
 [DAILYLOG block="grammar"]One line: what she worked on, how it went, what to hit tomorrow.[/DAILYLOG]
   Write one at the end of each block — grammar, math, or writing. She doesn't see these; they're the memory that makes tomorrow continuous. For writing, always include where the story now stands and the next step.`;
@@ -4432,6 +4537,8 @@ function dispatchWorkspaceBlock(b) {
     renderDiagram(b.params || b.content);
   } else if (b.type === 'tagger') {
     renderTagger(b.params);
+  } else if (b.type === 'choice') {
+    renderChoice(b.title, b.content);
   } else if (b.type === 'dailylog') {
     applyDailyLog(b.block, b.content);
   } else if (b.type === 'soccernote') {
@@ -4480,6 +4587,12 @@ function parseWorkspaceBlocks(text) {
     blocks.push({ type: 'tagger', params: match[1].trim() });
   }
 
+  // Match [CHOICE question="..."]...[/CHOICE] — multiple choice check
+  const choiceRegex = /\[CHOICE(?:\s+question="([^"]*)")?\]([\s\S]*?)\[\/CHOICE\]/g;
+  while ((match = choiceRegex.exec(text)) !== null) {
+    blocks.push({ type: 'choice', title: match[1] || '', content: match[2] });
+  }
+
   // Match [SOCCERNOTE]...[/SOCCERNOTE] — durable facts about her soccer life
   const soccerNoteRegex = /\[SOCCERNOTE\]([\s\S]*?)\[\/SOCCERNOTE\]/g;
   while ((match = soccerNoteRegex.exec(text)) !== null) {
@@ -4515,6 +4628,7 @@ function stripWorkspaceMarkup(text) {
     .replace(/\[PRACTICE(?:\s+title="[^"]*")?\][\s\S]*?\[\/PRACTICE\]/g, '')
     .replace(/\[DIAGRAM\s+[^\]]+\]/g, '')
     .replace(/\[TAGGER\s+[^\]]+\]/g, '')
+    .replace(/\[CHOICE(?:\s+question="[^"]*")?\][\s\S]*?\[\/CHOICE\]/g, '')
     .replace(/\[DAILYLOG\s+block="\w+"\][\s\S]*?\[\/DAILYLOG\]/g, '')
     .replace(/\[SOCCERNOTE\][\s\S]*?\[\/SOCCERNOTE\]/g, '')
     .replace(/\[CODE(?:\s+title="[^"]*")?\][\s\S]*?\[\/CODE\]/g, '')
@@ -4825,6 +4939,91 @@ function checkDiagramAnswers(btn) {
   } else {
     feedback.innerHTML = '<span style="color:#e17055;">Not quite — try again! 🐻</span>';
   }
+}
+
+
+// --- Multiple choice ---
+// [CHOICE question="What is $\frac{3}{4} \div \frac{1}{8}$?"]
+// - $\frac{3}{32}$ :: That's multiplying, not dividing.
+// * $6$ :: Right — six eighths fit inside three quarters.
+// - $2$ :: Close, but check how many eighths are in one quarter first.
+// [/CHOICE]
+// The * marks the correct option; anything after :: is shown once she picks that one.
+
+let choiceCounter = 0;
+
+function parseChoiceOptions(body) {
+  return String(body).split('\n').map(l => l.trim()).filter(l => /^[-*]\s+/.test(l)).map(line => {
+    const correct = line[0] === '*';
+    let rest = line.slice(1).trim();
+    let why = '';
+    const sep = rest.indexOf('::');
+    if (sep !== -1) { why = rest.slice(sep + 2).trim(); rest = rest.slice(0, sep).trim(); }
+    return { label: rest, why, correct };
+  });
+}
+
+function renderChoice(question, body) {
+  const options = parseChoiceOptions(body);
+  if (options.length < 2) return;
+  const id = 'choice-' + (choiceCounter++);
+
+  const wsBody = document.getElementById('workspaceBody');
+  const empty = document.getElementById('workspaceEmpty');
+  if (empty) empty.remove();
+  const ws = document.getElementById('workspace');
+  if (ws && ws.classList.contains('hidden')) ws.classList.remove('hidden');
+
+  const block = document.createElement('div');
+  block.className = 'ws-block practice';
+  block.id = id;
+  block.innerHTML = `
+    <div class="ws-block-title">Pick one</div>
+    ${question ? `<div class="choice-q">${formatText(question)}</div>` : ''}
+    <div class="choice-options">
+      ${options.map((o, i) => `<button class="choice-opt" data-i="${i}" onclick="answerChoice(this)">
+        <span class="choice-letter">${String.fromCharCode(65 + i)}</span>
+        <span class="choice-label">${formatText(o.label)}</span>
+      </button>`).join('')}
+    </div>
+    <div class="choice-feedback"></div>`;
+  block.dataset.options = JSON.stringify(options);
+  wsBody.appendChild(block);
+  renderMath(block);
+  wsBody.scrollTop = wsBody.scrollHeight;
+}
+
+function answerChoice(btn) {
+  const block = btn.closest('.ws-block');
+  if (block.dataset.answered === 'true') return;
+  const options = JSON.parse(block.dataset.options || '[]');
+  const picked = options[parseInt(btn.dataset.i, 10)];
+  if (!picked) return;
+  block.dataset.answered = 'true';
+
+  block.querySelectorAll('.choice-opt').forEach((el, i) => {
+    el.classList.add('done');
+    if (options[i].correct) el.classList.add('right');
+    if (el === btn && !options[i].correct) el.classList.add('wrong');
+  });
+
+  const fb = block.querySelector('.choice-feedback');
+  const plain = picked.label.replace(/\$[^$]*\$/g, m => m.replace(/\$/g, '')).trim();
+  fb.innerHTML = picked.correct
+    ? `<span class="choice-verdict right">&#x2713; That's it.</span> ${picked.why ? formatText(picked.why) : ''}
+       <button class="choice-tell" onclick="tellCosmoChoice(this, true, ${JSON.stringify(plain).replace(/"/g, '&quot;')})">Tell Cosmo why I picked it</button>`
+    : `<span class="choice-verdict wrong">Not that one.</span> ${picked.why ? formatText(picked.why) : ''}
+       <button class="choice-tell" onclick="tellCosmoChoice(this, false, ${JSON.stringify(plain).replace(/"/g, '&quot;')})">Ask Cosmo about it</button>`;
+  renderMath(fb);
+  if (picked.correct && typeof bearSpeak === 'function' && isVoiceEnabled()) bearSpeak('Nice one!');
+}
+
+// Keep the conversation going rather than leaving the answer stranded in the panel.
+function tellCosmoChoice(btn, wasRight, label) {
+  btn.remove();
+  sendQuick(wasRight
+    ? `I picked ${label} — here's why: `
+    : `I picked ${label} and got it wrong. Can you help me see where I went off?`);
 }
 
 // --- Grammar word tagger ---
@@ -6112,7 +6311,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-13T14:42:57Z';
+const COSMO_BUILD = '2026-08-13T16:53:40Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
