@@ -894,6 +894,17 @@
     </div>
   </div>
 
+  <!-- Session Memories -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F9E0;</span> What Cosmo Remembers</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      At the end of each conversation Cosmo writes itself a short note, and carries those into later sessions. This is that memory &mdash; a running account of what they've actually worked on.
+    </p>
+    <div id="memoryList">
+      <div class="dp-empty">No session notes yet. They appear after her first proper conversation.</div>
+    </div>
+  </div>
+
   <!-- Homework Analysis -->
   <div class="section-card">
     <h2><span class="section-icon">&#x1F4DA;</span> Homework Analysis</h2>
@@ -1040,6 +1051,7 @@ let studyTime = { totalSeconds: 0, days: {} };
 let dailyData = null;      // { dayCount, streak, rung, today, log }
 let imData = null;         // { focus, progress }
 let curriculumData = null; // { blocks, grammar, im } — written by the student app
+let memoryData = [];       // Cosmo's own end-of-session notes
 
 // ========== CONSTANTS ==========
 
@@ -1265,6 +1277,7 @@ async function loadFromSync() {
     if (data.curriculum) curriculumData = data.curriculum;
     if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
     if (data.im) { imData = data.im; renderImProgress(); }
+    if (data.memories) { memoryData = data.memories; renderMemories(); }
   } catch (e) { console.warn('Failed to load from sync:', e); }
 }
 
@@ -1560,6 +1573,7 @@ async function cloudPullParent() {
     if (d.curriculum) curriculumData = d.curriculum;
     if (d.daily) { dailyData = d.daily; renderDailyPractice(); }
     if (d.im) { imData = d.im; renderImProgress(); }
+    if (d.memories) { memoryData = d.memories; renderMemories(); }
     // Parent notes/insights only load in if we have nothing locally — the parent
     // laptop is the source of truth for those.
     if (!currentNotes && d.parentNotes) {
@@ -1628,7 +1642,7 @@ document.addEventListener('visibilitychange', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:55:41Z';
+const COSMO_BUILD = '2026-08-13T14:42:57Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -1722,6 +1736,7 @@ function importSyncData() {
       if (data.curriculum) curriculumData = data.curriculum;
       if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
       if (data.im) { imData = data.im; renderImProgress(); }
+      if (data.memories) { memoryData = data.memories; renderMemories(); }
       const updateEl = document.getElementById('syncStudentUpdate');
       if (data.studentLastWrite) {
         const d = new Date(data.studentLastWrite);
@@ -2156,6 +2171,33 @@ function renderStudyTime() {
       <span class="study-time-bar-track"><span class="study-time-bar-fill" style="width:${Math.min(100, (d.secs / maxSecs) * 100)}%"></span></span>
       <span class="study-time-day-value">${d.secs > 0 ? studyFormatHMS(d.secs) : '—'}</span>
     </div>`).join('');
+}
+
+// ========== SESSION MEMORIES ==========
+
+const MEMORY_MODE_LABELS = {
+  math: 'Math', story: 'Story', game: 'Game', roblox: 'Roblox',
+  imprep: 'IM Prep', daily: 'Daily practice', soccer: 'Soccer chat'
+};
+
+function renderMemories() {
+  const el = document.getElementById('memoryList');
+  if (!el) return;
+  if (!memoryData || !memoryData.length) {
+    el.innerHTML = '<div class="dp-empty">No session notes yet. They appear after her first proper conversation.</div>';
+    return;
+  }
+  el.innerHTML = [...memoryData].reverse().map(m => {
+    const d = new Date(m.date);
+    return `<div class="dp-day">
+      <div class="dp-day-head">
+        <span class="dp-date">${d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' })}</span>
+        <span class="dp-pill done">${escapeHtml(MEMORY_MODE_LABELS[m.mode] || m.mode || '')}</span>
+        <span class="dp-total">${d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })}</span>
+      </div>
+      <div style="font-size:0.88rem;line-height:1.5;">${escapeHtml(m.summary || '')}</div>
+    </div>`;
+  }).join('');
 }
 
 // ========== DAILY PRACTICE ==========

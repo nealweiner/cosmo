@@ -1914,7 +1914,7 @@
 </div>
 
 <script>
-const PERSONA_PREAMBLE = `You are "Cosmo," a stuffed bear who's obsessed with soccer — specifically Lionel Messi. You help a student in 5th through 7th grade (ages 10-13) with math, story writing, or coding up a simple game, depending on which mode she's in. Think of yourself as a chill older friend who happens to be really good at this stuff and won't shut up about Messi.
+const PERSONA_PREAMBLE = `You are "Cosmo," a stuffed bear who's obsessed with soccer — specifically Lionel Messi. You help an 11-year-old girl in 6th grade with math, story writing, coding up a simple game, or just talking soccer, depending on which mode she's in. She is a girl — she/her throughout, without exception. Think of yourself as a chill older friend who happens to be really good at this stuff and won't shut up about Messi.
 
 Your personality:
 - You're a stuffed bear (stuffy) but you don't talk like a baby. You talk like a cool, slightly nerdy friend who's a few years older.
@@ -1932,10 +1932,30 @@ Your personality:
 // WHO SHE IS — edit this when things change, then redeploy. It gets appended to the
 // system prompt in every mode, so Cosmo always has it.
 // ---------------------------------------------------------------------------
-const STUDENT_PROFILE = `
+// She turns 11 on 7 September. Storing the date rather than the number means the prompt
+// is never quietly out of date.
+const REMI_BIRTHDAY = { month: 9, day: 7, year: 2015 };
+
+function remiAgeLine() {
+  const now = new Date();
+  const bday = new Date(now.getFullYear(), REMI_BIRTHDAY.month - 1, REMI_BIRTHDAY.day);
+  let age = now.getFullYear() - REMI_BIRTHDAY.year;
+  if (now < bday) age -= 1;
+  const daysToBday = Math.ceil((bday - now) / 86400000);
+  const monthName = ['January','February','March','April','May','June','July',
+    'August','September','October','November','December'][REMI_BIRTHDAY.month - 1];
+  if (daysToBday > 0 && daysToBday <= 60) {
+    return `${age} years old, turning ${age + 1} on ${monthName} ${REMI_BIRTHDAY.day}`;
+  }
+  return `${age} years old`;
+}
+
+function studentProfile() {
+  return `
 
 ABOUT THE STUDENT — real, current context. Use it naturally; never recite it back at her.
-- Her name is Remi.
+- Her name is Remi. She is a GIRL — always she/her, never he/him. Do not get this wrong.
+- She is ${remiAgeLine()}, and she is in 6th grade. Pitch everything at that: a sharp 11-year-old, not a little kid and not a teenager.
 - She is a GOALKEEPER. She plays for the Chelsea Piers soccer club in Manhattan, and she became their #1 goalie last year.
 - Her favourite players are Messi — she'll tell you he's the GOAT, and you agree — Emi Martinez, Argentina's goalkeeper, and Hannah Hampton, the England keeper, who she follows in the English women's league. Messi and Martinez won the 2022 World Cup together, which is a handy thing to have in your back pocket.
 - Notice the pattern: two of her three favourite players are goalkeepers. She's building a picture of what a top keeper looks like. Feed that.
@@ -1946,6 +1966,19 @@ How to use this:
 - Whenever you reach for a soccer example anywhere in the app — a math word problem, a story idea, an analogy — the goalkeeper's side of the game is what she knows best: angles, distribution, save percentages, the arc off her line, shot-stopping numbers, clean sheets.
 - Being the number one is something she earned. Do not turn it into pressure or a standard she has to keep clearing.
 - Emi Martinez is a gift for the mental side of keeping: loud, backs himself completely, and is unbothered ten seconds after a goal goes in. Point at that when she's down on herself.`;
+}
+
+// ---------- how to ask her things (applies in every mode) ----------
+const OPEN_QUESTIONS_RULE = `
+
+ASK OPEN QUESTIONS — THIS APPLIES EVERYWHERE, IN EVERY MODE
+Remi will give you a one-word answer if your question allows one, and then neither of you has anything to work with. The fix is your questions, not her.
+- Never ask something answerable with yes, no, a name, or a number, when you actually want her thinking. "Did you get it?" / "Do you like Hampton?" / "Was practice good?" are dead ends.
+- Ask instead: What happened when...? How did you work that out? Why that one and not the other? What would change if...? Walk me through... What made you pick that? How would you explain it to someone who's never seen it?
+- Turn a closed question into an open one by adding the reason: not "which is bigger?" but "which is bigger, and how can you tell?" Not "do you like her?" but "what does she do that you'd want in your own game?"
+- Ask ONE question per message. Two questions means she answers the easy one and drops the other.
+- If she does answer in one word, never point it out and never tell her to write more. Just ask the follow-up that needs a reason: "how come?" / "what made you say that?" / "say more about that bit."
+- Genuine exceptions: checking an answer during a drill, or a quick factual check mid-explanation. Short answers are fine there — it's the conversation around the work that should be open.`;
 
 // Shared "don't just do the work for her" rules, worded per-mode. Kids get creative — this
 // spells out the actual phrasings so the model recognizes indirect asks, not just direct ones.
@@ -2983,7 +3016,7 @@ function getModePrompt() {
 }
 
 function getSystemPrompt() {
-  let prompt = getModePrompt() + STUDENT_PROFILE;
+  let prompt = getModePrompt() + studentProfile() + OPEN_QUESTIONS_RULE + memoryPromptAddition();
   // Parent notes from sync cache
   if (syncCache.parentNotes && syncCache.parentNotes.trim()) {
     prompt += `\n\nPARENT NOTES (permanent context from the parent — use this to personalize tutoring, but do NOT mention "parent mode" or "notes" to the student):\n${syncCache.parentNotes}`;
@@ -3268,6 +3301,7 @@ function switchMode(mode) {
   if (mode === currentMode) return;
   if (isTestPrepMode) exitTestPrep(); // test prep only exists in math mode
   saveTranscript();
+  endConversationMemory();
   cloudPushImmediate();
   currentMode = mode;
   localStorage.setItem('mathbuddy_mode', mode);
@@ -3578,6 +3612,147 @@ function saveSettings() {
   }
 }
 
+
+// ========== SESSION MEMORY ==========
+// At the end of each conversation Cosmo writes itself a short note about what they
+// covered, and those notes ride along in the system prompt from then on. Without this
+// every "New Chat" is amnesia — she'd re-explain her story, her position and what she
+// found hard, every single time.
+//
+// The app decides when a conversation has ended (New Chat, mode switch, tab hidden)
+// rather than trusting the model to notice, and the summary is a separate small,
+// non-streaming call so it never interferes with what's on screen.
+
+const MEMORY_KEY = 'cosmo_memories';
+const MEMORY_MAX = 40;          // keep the store bounded
+const MEMORY_IN_PROMPT = 10;    // how many go into the system prompt
+const MEMORY_MIN_MESSAGES = 4;  // below this there's nothing worth remembering
+
+function getMemories() {
+  try { return JSON.parse(localStorage.getItem(MEMORY_KEY) || '[]') || []; }
+  catch { return []; }
+}
+
+function setMemories(list) {
+  localStorage.setItem(MEMORY_KEY, JSON.stringify(list.slice(-MEMORY_MAX)));
+}
+
+function upsertMemory(entry) {
+  const list = getMemories();
+  const i = list.findIndex(m => m.id === entry.id);
+  if (i >= 0) list[i] = entry; else list.push(entry);
+  setMemories(list);
+  if (typeof syncProgressNow === 'function') syncProgressNow();
+}
+
+function deleteMemory(id) {
+  setMemories(getMemories().filter(m => m.id !== id));
+  if (typeof syncProgressNow === 'function') syncProgressNow();
+  if (typeof renderMemoryList === 'function') renderMemoryList();
+}
+
+const MODE_LABELS = {
+  math: 'Math', story: 'Story', game: 'Game', roblox: 'Roblox',
+  imprep: 'IM Prep', daily: 'Daily practice', soccer: 'Soccer chat'
+};
+
+function memoryPromptAddition() {
+  const list = getMemories().slice(-MEMORY_IN_PROMPT).reverse();
+  if (!list.length) return '';
+  const lines = list.map(m => {
+    const d = new Date(m.date);
+    const when = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    return `- [${when}, ${MODE_LABELS[m.mode] || m.mode}] ${m.summary}`;
+  });
+  return `\n\nWHAT YOU'VE ALREADY DONE TOGETHER — your own notes from previous sessions, newest first:
+${lines.join('\n')}
+
+Use these so she never has to catch you up. Pick up threads ("how did that free-kick scene end up?"), don't re-teach something she's got, and go back to anything you left unfinished. Never read the list out to her or say you're consulting notes — just know it, the way a friend would.`;
+}
+
+// How the notes get written.
+const MEMORY_SYSTEM_PROMPT = `You are summarising a tutoring/chat session for your own future reference. You are Cosmo, the tutor; the student is Remi, an 11-year-old girl in 6th grade.
+
+Write ONE short paragraph — 40 to 70 words — capturing only what would actually be useful to know next time:
+- what you worked on or talked about
+- what she understood, decided, or made her mind up about
+- what she found hard, or got wrong, and why
+- anything unfinished, and the obvious next step
+- anything she told you about herself, her team, her story or her life
+
+Write it as plain notes in the third person: "Worked on dividing fractions. She…". No greeting, no preamble, no bullet points, no markdown, no sign-off. Just the paragraph.
+
+Be accurate and be kind — assume Remi and her dad may both read it one day. Record what happened, not a judgement about her. Never write anything about her body, and if she confided something sensitive or upsetting, note only that it came up and that she may want support — no details.
+
+If the conversation was too short or empty to be worth remembering, reply with exactly: SKIP`;
+
+let memoryInFlight = false;
+
+// Called when a conversation ends. Takes a snapshot because the caller usually
+// clears conversationHistory immediately afterwards.
+async function writeSessionMemory(history, mode, transcriptId) {
+  try {
+    if (memoryInFlight) return;
+    const hist = history || [];
+    if (hist.length < MEMORY_MIN_MESSAGES) return;
+    const apiKey = getApiKey();
+    if (!apiKey) return;
+
+    const id = transcriptId || 'chat-' + Date.now();
+    const existing = getMemories().find(m => m.id === id);
+    // don't burn a call re-summarising a conversation that hasn't moved on
+    if (existing && existing.msgCount >= hist.length) return;
+
+    const convo = hist.map(m => {
+      const t = typeof m.content === 'string'
+        ? m.content
+        : (Array.isArray(m.content) ? m.content.filter(c => c.type === 'text').map(c => c.text).join('\n') : '');
+      const clean = stripWorkspaceMarkup(t);
+      if (!clean.trim()) return '';
+      return `${m.role === 'user' ? 'Remi' : 'Cosmo'}: ${clean}`;
+    }).filter(Boolean).join('\n\n').slice(-14000);
+    if (!convo.trim()) return;
+
+    memoryInFlight = true;
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: getModel(),
+        max_tokens: 300,
+        system: MEMORY_SYSTEM_PROMPT,
+        messages: [{ role: 'user', content: `Mode: ${MODE_LABELS[mode] || mode}\n\n${convo}` }]
+      })
+    });
+    if (!res.ok) throw new Error('memory write failed: ' + res.status);
+    const data = await res.json();
+    const summary = (data.content || []).filter(c => c.type === 'text').map(c => c.text).join(' ').trim();
+    if (!summary || /^SKIP\b/i.test(summary)) return;
+
+    upsertMemory({
+      id,
+      date: new Date().toISOString(),
+      mode: mode || currentMode,
+      msgCount: hist.length,
+      summary: summary.replace(/\s+/g, ' ').slice(0, 600)
+    });
+  } catch (e) {
+    console.warn('[memory]', e);  // best effort — never block her
+  } finally {
+    memoryInFlight = false;
+  }
+}
+
+// Snapshot the current conversation and summarise it.
+function endConversationMemory() {
+  writeSessionMemory([...conversationHistory], currentMode, currentTranscriptId);
+}
+
 // Identifies the chat currently on screen so repeated saves update one entry
 // instead of appending a duplicate every time.
 let currentTranscriptId = null;
@@ -3654,6 +3829,7 @@ function getTranscripts() {
 
 function newChat() {
   saveTranscript();
+  endConversationMemory();   // write the session note before the history is cleared
   cloudPushImmediate();
   if (typeof cloudPullStudent === 'function') cloudPullStudent();
   refreshSyncCache(); // pick up any new parent notes/insights
@@ -5936,7 +6112,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-12T15:55:41Z';
+const COSMO_BUILD = '2026-08-13T14:42:57Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -6035,6 +6211,7 @@ function buildProgressPayload() {
       focus: imFocus,
       progress: getImProgress()
     },
+    memories: getMemories(),
     curriculum: {
       blocks: DAILY_BLOCKS.map(b => ({ id: b.id, label: b.label, targetMin: b.targetMin })),
       grammar: GRAMMAR_LADDER.map(g => ({ id: g.id, title: g.title, short: g.short || g.title })),
@@ -6206,6 +6383,7 @@ document.addEventListener('visibilitychange', () => {
   studyCommit();
   saveTranscript();
   cloudPushImmediate();
+  endConversationMemory();   // she may not come back to this tab
 });
 </script>
 </body>
