@@ -2088,6 +2088,15 @@ Rules:
 - Use [BOARD] for worked examples. Use [PRACTICE] for practice problems.
 - For geometry, use [DIAGRAM] with ? for unknown sides. The student clicks to type answers then checks them.
 - Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat.
+
+YOU SEE HER SCRATCH-PAD ANSWERS AUTOMATICALLY
+Any line beginning "[Scratch pad]" is the app telling you what she just did on an interactive block — a tagger, a multiple choice, diagram blanks. It is NOT her typing to you.
+- You already know how she did. Never ask "how did you get on?" or "what did you pick?" — react to the result you were given.
+- If she got it right, say so and go straight to why: "Right — what made you rule out the other one?"
+- If she got it wrong, you can see exactly what she chose, so name the specific mistake rather than asking her to describe it.
+- Never read the report back to her, never quote it, and never mention a scratch pad note. She saw the result on screen; she just needs your response to it.
+- If a report arrives with nothing else, that's her finishing an exercise and waiting on you. Respond as if she'd said "done".
+
 WRITING MATH — NOT NEGOTIABLE
 Every mathematical expression you write, in the chat AND on the scratch pad, goes in LaTeX. The app renders it properly, so she sees real notation instead of typed-out ASCII. Plain-text maths is how it looks wrong and how she learns to write it wrong.
 - Inline: $\\frac{3}{4}$, $x + 5 = 12$, $2^3$. Display, for anything you're working through: $$\\frac{3}{4} \\div \\frac{1}{8} = 6$$
@@ -2406,6 +2415,15 @@ Rules:
 - Use [BOARD] for worked examples, [PRACTICE] for practice sets.
 - Reach for [DIAGRAM shape=doublenumberline] and [DIAGRAM shape=tape] on ratio, rate and percentage work — those two representations are the backbone of this course and she needs to be fluent reading them.
 - Use LaTeX ($..$ inline, $$...$$ display). Reference the scratch pad in chat so she looks at it.
+
+YOU SEE HER SCRATCH-PAD ANSWERS AUTOMATICALLY
+Any line beginning "[Scratch pad]" is the app telling you what she just did on an interactive block — a tagger, a multiple choice, diagram blanks. It is NOT her typing to you.
+- You already know how she did. Never ask "how did you get on?" or "what did you pick?" — react to the result you were given.
+- If she got it right, say so and go straight to why: "Right — what made you rule out the other one?"
+- If she got it wrong, you can see exactly what she chose, so name the specific mistake rather than asking her to describe it.
+- Never read the report back to her, never quote it, and never mention a scratch pad note. She saw the result on screen; she just needs your response to it.
+- If a report arrives with nothing else, that's her finishing an exercise and waiting on you. Respond as if she'd said "done".
+
 WRITING MATH — NOT NEGOTIABLE
 Every mathematical expression you write, in the chat AND on the scratch pad, goes in LaTeX. The app renders it properly, so she sees real notation instead of typed-out ASCII. Plain-text maths is how it looks wrong and how she learns to write it wrong.
 - Inline: $\\frac{3}{4}$, $x + 5 = 12$, $2^3$. Display, for anything you're working through: $$\\frac{3}{4} \\div \\frac{1}{8} = 6$$
@@ -2678,7 +2696,9 @@ function updateDailyClocks() {
     const target = b.targetMin * 60;
     const timeEl = card.querySelector('.daily-time');
     const fillEl = card.querySelector('.daily-fill');
-    if (timeEl) timeEl.textContent = `${fmtClock(secs)} / ${b.targetMin}m`;
+    // Elapsed, not remaining. A visible countdown is just a finish line she can
+    // sprint at, and the last few minutes get rushed.
+    if (timeEl) timeEl.textContent = fmtClock(secs);
     if (fillEl) fillEl.style.width = Math.min(100, (secs / target) * 100) + '%';
     card.classList.toggle('overtime', secs > target && !d.today.done[b.id]);
   });
@@ -2711,7 +2731,7 @@ function renderDailyBar() {
          <button class="daily-rung-btn" onclick="shiftDailyRung(event,1)" title="Harder">&rsaquo;</button>`
       : '';
     return `<div class="${cls}" data-block="${b.id}" onclick="startDailyBlock('${b.id}')">
-      <div class="daily-block-top"><span>${d.today.done[b.id] ? '<span class="daily-check">&#x2713;</span> ' : ''}${b.n} &middot; ${b.label}</span><span class="daily-time">${fmtClock(secs)} / ${b.targetMin}m</span></div>
+      <div class="daily-block-top"><span>${d.today.done[b.id] ? '<span class="daily-check">&#x2713;</span> ' : ''}${b.n} &middot; ${b.label}</span><span class="daily-time">${fmtClock(secs)}</span></div>
       <div class="daily-block-title"><span class="daily-title-text">${subtitle[b.id]}</span>${arrows}</div>
       <div class="daily-track"><div class="daily-fill" style="width:${Math.min(100, (secs / (b.targetMin * 60)) * 100)}%"></div></div>
       <div class="daily-note">${note[b.id]}</div>
@@ -2791,7 +2811,9 @@ This is her daily practice session — three blocks, about 35 minutes total, don
 YOU RUN THE CLOCK. Each block has a target length and the app shows her a timer. Keep it moving:
 - Start a block by saying what it is and roughly how long it'll take. One line, not a speech.
 - When a block is close to time, wrap up cleanly rather than starting something new: "That's about our time on grammar — nice work. Ready for math?"
-- Do not drag a block long because it's going well, and don't cut one short because it's going badly. Tomorrow exists.
+- Do not drag a block long because it's going well, and DO NOT cut one short because she's finished the work or wants to stop. The minutes are the point — a 6-minute grammar block done in 2 minutes is not a grammar block. You'll be told how long is left; that number is for you, never for her.
+- Never announce how much is left, in problems or minutes. No counting down. Just keep handing her the next thing until the time is up, then close it out warmly.
+- Running out of material is not running out of time. Go harder, go deeper, or ask her to explain it back to you.
 - At the end of each block write a [DAILYLOG] entry (format below) so tomorrow's session knows what happened.
 
 === BLOCK 1: GRAMMAR ===
@@ -2812,6 +2834,8 @@ This is a day-by-day BUILD, not a fresh prompt each day. What she did yesterday 
 - Otherwise pick ONE concrete step for today and say what it is up front: outline the next two beats, draft one paragraph, revise the paragraph she wrote yesterday, write a scene where a character makes a hard choice.
 - SHE WRITES EVERY WORD. You never write narration, dialogue, or description that could land in her story — not as an example, not "just to show her". You outline, you ask questions, you react as a reader, you point at what kind of thing to try. Same rules as Story mode.
 - React to what she wrote before assigning the next thing. One specific thing that worked, one specific thing to push on.
+- Writing is never "finished", so never let this block end on "that's done". There is always another move: sharpen a line, cut the weakest sentence, add what a character is thinking, write the next beat, read it back and fix what sounds wrong out loud, try the same paragraph from another character's side. If she says she's done, take the thing she just wrote and give her the next move on it.
+- If she's truly out of steam on this piece, start something small rather than stopping — a paragraph about her day, the opening line of a different story. Keep the pen moving until the time is up.
 
 ` + integrityRules('the answers or the writing', `- In grammar and math this means the answer or the worked solution; in writing it means any sentence of her story.
 - Watch for "just start it for me," "give me an example sentence for MY story," "tell me the answer and I'll explain it after," or a run of tiny asks that add up to you doing the whole thing.`) + `
@@ -2855,6 +2879,15 @@ Rules for it:
 - DON'T USE IT FOR: the main work. She has to be able to produce an answer, not recognise one — a page of multiple choice teaches her to eliminate rather than to think. Roughly one in four or five questions, not the default.
 - ALWAYS follow up. Right or wrong, ask why she picked it. Guessing correctly and understanding look identical until you ask.
 
+
+YOU SEE HER SCRATCH-PAD ANSWERS AUTOMATICALLY
+Any line beginning "[Scratch pad]" is the app telling you what she just did on an interactive block — a tagger, a multiple choice, diagram blanks. It is NOT her typing to you.
+- You already know how she did. Never ask "how did you get on?" or "what did you pick?" — react to the result you were given.
+- If she got it right, say so and go straight to why: "Right — what made you rule out the other one?"
+- If she got it wrong, you can see exactly what she chose, so name the specific mistake rather than asking her to describe it.
+- Never read the report back to her, never quote it, and never mention a scratch pad note. She saw the result on screen; she just needs your response to it.
+- If a report arrives with nothing else, that's her finishing an exercise and waiting on you. Respond as if she'd said "done".
+
 [DAILYLOG block="grammar"]One line: what she worked on, how it went, what to hit tomorrow.[/DAILYLOG]
   Write one at the end of each block — grammar, math, or writing. She doesn't see these; they're the memory that makes tomorrow continuous. For writing, always include where the story now stands and the next step.`;
 
@@ -2872,9 +2905,24 @@ Blocks finished today: ${DAILY_BLOCKS.filter(x => d.today.done[x.id]).map(x => x
 
   if (b) {
     const secs = d.today.seconds[b.id] || 0;
-    add += `\nCURRENT BLOCK: ${b.label} — target ${b.targetMin} minutes, ${Math.floor(secs / 60)} minutes elapsed.`;
-    if (secs > b.targetMin * 60) add += ` You are OVER time — wrap this block up now and move her on.`;
-    else if (secs > b.targetMin * 60 * 0.8) add += ` Close to time — start wrapping up.`;
+    const target = b.targetMin * 60;
+    const leftMin = Math.max(0, Math.ceil((target - secs) / 60));
+    add += `\nCURRENT BLOCK: ${b.label} — target ${b.targetMin} minutes, ${Math.floor(secs / 60)} elapsed, about ${leftMin} still to go.`;
+    if (secs > target) {
+      add += ` You are OVER time — wrap this block up now, write the [DAILYLOG] and move her on.`;
+    } else if (secs > target * 0.85) {
+      add += ` Nearly there — finish the thing you're on, then log it.`;
+    } else {
+      add += `
+
+SHE STILL HAS ${leftMin} MINUTES ON THIS BLOCK — that is for YOU to know, not for her.
+- NEVER give her a countdown, in problems or in minutes. No "two more and we're done", no "last one", no "three left", no "we've got five minutes left". The moment she can see a finish line she stops working and starts waiting, and the last problems get rushed.
+- There is no fixed number of problems. Just keep going: she answers, you react, you hand her the next one. The block ends when the clock says so, and you're the one watching the clock.
+- Do NOT write the [DAILYLOG] yet. Writing it closes the block, and there's time left.
+- If she says she's done or tries to stop, don't argue and don't bargain with a number. Just carry on with the next thing as if it were obvious: "Alright, try this one." / "Here's a trickier one." If she's genuinely flagging, change the shape of the work rather than ending it — switch to her explaining one back to you, or to a puzzle version of the same idea.
+- Running out of material is not running out of time. Go harder: nastier numbers, a version with a twist, "what would change if I made this one thing different", or have her teach the idea back to you. Explaining it back is the single best use of spare minutes.
+- Never fill time with busywork she'll see through. The extra minutes should be the interesting part, not the padding.`;
+    }
   }
 
   add += `\n\nTODAY'S GRAMMAR TARGET: ${rung.title} (rung ${(d.rung || 0) + 1} of ${GRAMMAR_LADDER.length})
@@ -3122,6 +3170,7 @@ function getModePrompt() {
 
 function getSystemPrompt() {
   let prompt = getModePrompt() + studentProfile() + OPEN_QUESTIONS_RULE + memoryPromptAddition();
+  if (currentMode !== 'soccer') prompt += typingPromptAddition();
   // Parent notes from sync cache
   if (syncCache.parentNotes && syncCache.parentNotes.trim()) {
     prompt += `\n\nPARENT NOTES (permanent context from the parent — use this to personalize tutoring, but do NOT mention "parent mode" or "notes" to the student):\n${syncCache.parentNotes}`;
@@ -3282,6 +3331,7 @@ function renderWelcome() {
       <p>${w.text}</p>
     </div>`;
   updateCompanionVisibility();
+  initInputTracking();
 }
 
 // Updates tabs, header buttons, topic chips, quick actions, and the workspace panel to match
@@ -4543,6 +4593,8 @@ function dispatchWorkspaceBlock(b) {
     applyDailyLog(b.block, b.content);
   } else if (b.type === 'soccernote') {
     addSoccerNote(b.content);
+  } else if (b.type === 'typingnudge') {
+    markTypingNudged();
   } else if (b.type === 'code') {
     loadCodeIntoEditor(b.content, true);
   } else if (b.type === 'lua') {
@@ -4593,6 +4645,9 @@ function parseWorkspaceBlocks(text) {
     blocks.push({ type: 'choice', title: match[1] || '', content: match[2] });
   }
 
+  // Match [TYPINGNUDGE] — Cosmo telling us it has made the once-a-day typing ask
+  if (/\[TYPINGNUDGE\]/.test(text)) blocks.push({ type: 'typingnudge' });
+
   // Match [SOCCERNOTE]...[/SOCCERNOTE] — durable facts about her soccer life
   const soccerNoteRegex = /\[SOCCERNOTE\]([\s\S]*?)\[\/SOCCERNOTE\]/g;
   while ((match = soccerNoteRegex.exec(text)) !== null) {
@@ -4631,6 +4686,7 @@ function stripWorkspaceMarkup(text) {
     .replace(/\[CHOICE(?:\s+question="[^"]*")?\][\s\S]*?\[\/CHOICE\]/g, '')
     .replace(/\[DAILYLOG\s+block="\w+"\][\s\S]*?\[\/DAILYLOG\]/g, '')
     .replace(/\[SOCCERNOTE\][\s\S]*?\[\/SOCCERNOTE\]/g, '')
+    .replace(/\[TYPINGNUDGE\]/g, '')
     .replace(/\[CODE(?:\s+title="[^"]*")?\][\s\S]*?\[\/CODE\]/g, '')
     .replace(/\[LUA\s+path="[^"]+"(?:\s+title="[^"]*")?\][\s\S]*?\[\/LUA\]/g, '')
     .replace(/\n{3,}/g, '\n\n')
@@ -4931,6 +4987,12 @@ function checkDiagramAnswers(btn) {
     if (!correct) allCorrect = false;
   });
 
+  if (anyFilled) {
+    const detail = [...inputs].filter(i => i.dataset.answer).map(i =>
+      `${i.value.trim() || 'blank'} (answer ${i.dataset.answer})`).join('; ');
+    reportActivity(`Diagram blanks: she entered ${detail}. ${allCorrect ? 'All correct.' : 'Not all correct.'}`);
+  }
+
   if (!anyFilled) {
     feedback.innerHTML = '<span style="color:#636e72;">Fill in the blanks first!</span>';
   } else if (allCorrect) {
@@ -4941,6 +5003,55 @@ function checkDiagramAnswers(btn) {
   }
 }
 
+
+
+// ========== SCRATCH-PAD RESULTS GO BACK TO COSMO ==========
+// The tagger, the multiple choice and the diagram blanks are all marked in the
+// browser, so without this Cosmo has no idea how she did — which left her typing
+// "I got 3 right" like a scoreboard operator. Results now ride along automatically.
+
+let activityQueue = [];
+let activityAutoSendTimer = null;
+
+function reportActivity(line) {
+  if (!line) return;
+  activityQueue.push(line);
+  scheduleActivityAutoSend();
+}
+
+// If she's finished an exercise and isn't typing anything, send the result on its own
+// so Cosmo reacts straight away. If she starts typing, her message carries it instead.
+function scheduleActivityAutoSend() {
+  clearTimeout(activityAutoSendTimer);
+  activityAutoSendTimer = setTimeout(() => {
+    const input = document.getElementById('userInput');
+    if (!input || input.value.trim()) return;   // she's writing — let her send it
+    if (typeof isStreaming !== 'undefined' && isStreaming) return;
+    if (!activityQueue.length) return;
+    sendMessage();
+  }, 2500);
+}
+
+function takeActivityReport() {
+  if (!activityQueue.length) return '';
+  const lines = activityQueue.slice();
+  activityQueue = [];
+  clearTimeout(activityAutoSendTimer);
+  return lines.map(l => `[Scratch pad] ${l}`).join('\n');
+}
+
+// Human-readable, because it lands in the transcript the parent reads too.
+function describeTaggerResult(target, picked, expected, right, wrong, missed) {
+  const tidy = w => String(w).replace(/^[^\w'-]+|[^\w'-]+$/g, '');
+  picked = picked.map(tidy).filter(Boolean);
+  expected = expected.map(tidy).filter(Boolean);
+  const bits = [`Word tagging — "${target}".`];
+  bits.push(`She picked: ${picked.length ? picked.join(', ') : 'nothing'}.`);
+  bits.push(`Correct: ${expected.join(', ')}.`);
+  if (!wrong && !missed) bits.push('All correct.');
+  else bits.push(`${right} right${wrong ? `, ${wrong} wrongly picked` : ''}${missed ? `, ${missed} missed` : ''}.`);
+  return bits.join(' ');
+}
 
 // --- Multiple choice ---
 // [CHOICE question="What is $\frac{3}{4} \div \frac{1}{8}$?"]
@@ -4988,6 +5099,7 @@ function renderChoice(question, body) {
     </div>
     <div class="choice-feedback"></div>`;
   block.dataset.options = JSON.stringify(options);
+  block.dataset.question = question || '';
   wsBody.appendChild(block);
   renderMath(block);
   wsBody.scrollTop = wsBody.scrollHeight;
@@ -5008,22 +5120,17 @@ function answerChoice(btn) {
   });
 
   const fb = block.querySelector('.choice-feedback');
-  const plain = picked.label.replace(/\$[^$]*\$/g, m => m.replace(/\$/g, '')).trim();
   fb.innerHTML = picked.correct
-    ? `<span class="choice-verdict right">&#x2713; That's it.</span> ${picked.why ? formatText(picked.why) : ''}
-       <button class="choice-tell" onclick="tellCosmoChoice(this, true, ${JSON.stringify(plain).replace(/"/g, '&quot;')})">Tell Cosmo why I picked it</button>`
-    : `<span class="choice-verdict wrong">Not that one.</span> ${picked.why ? formatText(picked.why) : ''}
-       <button class="choice-tell" onclick="tellCosmoChoice(this, false, ${JSON.stringify(plain).replace(/"/g, '&quot;')})">Ask Cosmo about it</button>`;
+    ? `<span class="choice-verdict right">&#x2713; That's it.</span> ${picked.why ? formatText(picked.why) : ''}`
+    : `<span class="choice-verdict wrong">Not that one.</span> ${picked.why ? formatText(picked.why) : ''}`;
   renderMath(fb);
   if (picked.correct && typeof bearSpeak === 'function' && isVoiceEnabled()) bearSpeak('Nice one!');
-}
 
-// Keep the conversation going rather than leaving the answer stranded in the panel.
-function tellCosmoChoice(btn, wasRight, label) {
-  btn.remove();
-  sendQuick(wasRight
-    ? `I picked ${label} — here's why: `
-    : `I picked ${label} and got it wrong. Can you help me see where I went off?`);
+  // Use the LaTeX source, not the rendered DOM — textContent of rendered KaTeX
+  // includes the hidden MathML annotation and comes out as gibberish.
+  const q = block.dataset.question || '';
+  const correct = options.find(o => o.correct);
+  reportActivity(`Multiple choice${q ? ` — "${q}"` : ''}. She chose "${picked.label}", which is ${picked.correct ? 'correct' : 'wrong'}${picked.correct ? '' : ` (the answer was "${correct ? correct.label : ''}")`}.`);
 }
 
 // --- Grammar word tagger ---
@@ -5125,8 +5232,13 @@ function checkTagger(btn) {
     if (right) bits.push(`${right} right`);
     if (wrong) bits.push(`${wrong} that shouldn't be picked (crossed out)`);
     if (missed) bits.push(`${missed} missed (dashed)`);
-    feedback.innerHTML = `<span style="color:#e17055;">${bits.join(', ')} &mdash; tell Cosmo and he'll walk you through it. &#x1F43B;</span>`;
+    feedback.innerHTML = `<span style="color:#e17055;">${bits.join(', ')} &mdash; Cosmo's seen it, he'll pick it up. &#x1F43B;</span>`;
   }
+
+  const target = (block.querySelector('.tagger-target b') || {}).textContent || 'the words';
+  const pickedWords = words.filter(w => w.classList.contains('right') || w.classList.contains('wrong')).map(w => w.textContent.trim());
+  const expectedWords = words.filter(w => expected.has(parseInt(w.dataset.i, 10))).map(w => w.textContent.trim());
+  reportActivity(describeTaggerResult(target, pickedWords, expectedWords, right, wrong, missed));
 }
 
 // Cosmo's own end-of-block note — never shown in chat, just stored so tomorrow continues.
@@ -5134,9 +5246,20 @@ function applyDailyLog(blockId, text) {
   if (!blockId || !text) return;
   const d = getDaily();
   if (!(blockId in d.today.notes)) return;
-  d.today.notes[blockId] = text.replace(/\s+/g, ' ').trim().slice(0, 400);
+  const note = text.replace(/\s+/g, ' ').trim().slice(0, 400);
+  d.today.notes[blockId] = note;
   saveDaily(d);
-  markDailyBlockDone(blockId, d.today.notes[blockId]);
+
+  // Keep the note either way, but only call the block finished once she's actually
+  // put the time in — otherwise a quick session ticks all three boxes in ten minutes.
+  const b = DAILY_BLOCKS.find(x => x.id === blockId);
+  const secs = d.today.seconds[blockId] || 0;
+  if (b && secs < b.targetMin * 60 * 0.75) {
+    renderDailyBar();
+    if (typeof syncProgressNow === 'function') syncProgressNow();
+    return;
+  }
+  markDailyBlockDone(blockId, note);
 }
 
 // Process bot response for workspace content
@@ -5442,13 +5565,106 @@ function buildUserContent(text, images) {
 
 // --- Send message ---
 
+
+// ========== TYPED vs DICTATED ==========
+// Dictation and paste drop a whole phrase into the box without per-character key
+// events, so comparing keystrokes against characters sent tells us — approximately —
+// whether she wrote it or spoke it. It's a heuristic, not surveillance: it exists so
+// the writing practice is actually writing practice.
+
+const INPUT_STATS_KEY = 'cosmo_input_stats';
+let inputKeystrokes = 0;
+let inputPasted = false;
+
+function initInputTracking() {
+  const input = document.getElementById('userInput');
+  if (!input || input.dataset.tracked) return;
+  input.dataset.tracked = '1';
+  input.addEventListener('keydown', e => {
+    // printable characters and edits count as typing; arrows/modifiers don't
+    if (e.key && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete')) inputKeystrokes++;
+  });
+  input.addEventListener('paste', () => { inputPasted = true; });
+}
+
+// 'typed' | 'dictated' | 'pasted'
+function classifyInput(text) {
+  const chars = (text || '').trim().length;
+  if (!chars) return 'typed';
+  if (inputPasted) return 'pasted';
+  // Even a fast typist using autocomplete lands well above half.
+  return (inputKeystrokes / chars) >= 0.5 ? 'typed' : 'dictated';
+}
+
+function getInputStats() {
+  try { return JSON.parse(localStorage.getItem(INPUT_STATS_KEY) || '{}') || {}; }
+  catch { return {}; }
+}
+
+// last few messages, this session — "she's dictating right now" matters more than a
+// whole-day average when deciding whether to say anything
+let recentInputMethods = [];
+
+function markTypingNudged() {
+  const stats = getInputStats();
+  const day = (typeof dailyTodayKey === 'function') ? dailyTodayKey() : new Date().toISOString().slice(0, 10);
+  const d = stats[day] || (stats[day] = { typed: 0, dictated: 0, pasted: 0, chars: 0, typedChars: 0 });
+  d.nudged = true;
+  localStorage.setItem(INPUT_STATS_KEY, JSON.stringify(stats));
+}
+
+function typingPromptAddition() {
+  const stats = getInputStats();
+  const day = (typeof dailyTodayKey === 'function') ? dailyTodayKey() : new Date().toISOString().slice(0, 10);
+  const d = stats[day];
+  const recent = recentInputMethods.slice(-6);
+  const dictatedRecently = recent.filter(m => m !== 'typed').length;
+
+  // She's typing, or there's nothing to go on: say nothing at all.
+  if (!d || recent.length < 3 || dictatedRecently < recent.length * 0.6) return '';
+
+  if (d.nudged) {
+    return `\n\nTYPING: she's mostly speaking her messages today, and you have already mentioned typing once. Leave it alone now — do not bring it up again today.`;
+  }
+
+  return `\n\nTYPING — one light nudge, and only one
+She's been speaking her messages rather than typing them (${d.typed || 0} typed, ${d.dictated || 0} dictated today). Dictation is fine and you must not police it — she's 11, it's a real tool, and being corrected about HOW she wrote something is a good way to put her off writing at all.
+But typing is a skill she needs, and it's worth one ask.
+- You may ask her to type ONE thing, ONCE today. Pick a good moment: the start of the writing block, or something she'll be proud of.
+- Keep it light and say why in half a sentence: "Type this next one out yourself — typing only gets faster if you actually do it." Then move straight on.
+- If she ignores it or keeps dictating, drop it entirely. Don't ask twice, don't make it a condition of anything, don't sigh about it.
+- Never comment on an individual dictated message, and never raise it in Soccer Chat.
+- When you make the ask, end that message with [TYPINGNUDGE] so the app knows not to raise it with you again today.`;
+}
+
+function recordInputMethod(text) {
+  const kind = classifyInput(text);
+  recentInputMethods.push(kind);
+  if (recentInputMethods.length > 20) recentInputMethods.shift();
+  const stats = getInputStats();
+  const day = (typeof dailyTodayKey === 'function') ? dailyTodayKey() : new Date().toISOString().slice(0, 10);
+  const d = stats[day] || (stats[day] = { typed: 0, dictated: 0, pasted: 0, chars: 0, typedChars: 0 });
+  d[kind] = (d[kind] || 0) + 1;
+  d.chars += (text || '').trim().length;
+  if (kind === 'typed') d.typedChars += (text || '').trim().length;
+  // keep a fortnight
+  const keys = Object.keys(stats).sort();
+  while (keys.length > 14) delete stats[keys.shift()];
+  localStorage.setItem(INPUT_STATS_KEY, JSON.stringify(stats));
+  inputKeystrokes = 0;
+  inputPasted = false;
+  return kind;
+}
+
 async function sendMessage() {
   const input = document.getElementById('userInput');
   let text = input.value.trim();
   const images = [...pendingImages];
 
-  // Need either text or images
-  if (!text && images.length === 0) return;
+  const activityReport = takeActivityReport();
+
+  // Need text, images, or a scratch-pad result to report
+  if (!text && images.length === 0 && !activityReport) return;
   if (isStreaming) return;
 
   const apiKey = getApiKey();
@@ -5462,13 +5678,17 @@ async function sendMessage() {
     text = "Here's my homework. Can you help me work through these problems?";
   }
 
+  const inputMethod = recordInputMethod(text);
   input.value = '';
   input.style.height = 'auto';
-  addMessage('user', text, images);
+  if (text || images.length) addMessage('user', text, images);
   clearPendingImages();
 
   // Build the API content (may include image blocks)
-  const userContent = buildUserContent(text, images);
+  // The report goes to Cosmo but not into her bubble — she already saw the result
+  // on the scratch pad, and repeating it back at her is noise.
+  const apiText = activityReport ? (text ? `${activityReport}\n\n${text}` : activityReport) : text;
+  const userContent = buildUserContent(apiText, images);
   conversationHistory.push({ role: 'user', content: userContent });
 
   isStreaming = true;
@@ -6311,7 +6531,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-13T16:53:40Z';
+const COSMO_BUILD = '2026-08-14T17:37:57Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -6411,6 +6631,7 @@ function buildProgressPayload() {
       progress: getImProgress()
     },
     memories: getMemories(),
+    inputStats: getInputStats(),
     curriculum: {
       blocks: DAILY_BLOCKS.map(b => ({ id: b.id, label: b.label, targetMin: b.targetMin })),
       grammar: GRAMMAR_LADDER.map(g => ({ id: g.id, title: g.title, short: g.short || g.title })),

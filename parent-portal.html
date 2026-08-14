@@ -75,7 +75,7 @@
 
   /* Main content */
   .main-content {
-    max-width: 700px;
+    max-width: 1180px;
     margin: 0 auto;
     padding: 20px;
     display: flex;
@@ -510,6 +510,44 @@
     .dp-unit-label { width: 118px; font-size: 0.78rem; }
     .dp-note-k { width: 52px; }
   }
+
+  /* Collapsible day + memory cards */
+  details.dp-day { padding: 0; }
+  details.dp-day > summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    border-radius: 12px;
+  }
+  details.dp-day > summary::-webkit-details-marker { display: none; }
+  details.dp-day > summary:hover { background: var(--bg); }
+  details.dp-day[open] > summary { border-bottom: 1px solid var(--border); border-radius: 12px 12px 0 0; }
+  .dp-caret {
+    flex-shrink: 0;
+    color: var(--text-light);
+    font-size: 0.7rem;
+    transition: transform 0.15s;
+    display: inline-block;
+    width: 12px;
+  }
+  details.dp-day[open] .dp-caret { transform: rotate(90deg); }
+  .dp-body { padding: 12px 14px 14px; }
+  .dp-summary-line {
+    flex: 1 1 100%;
+    font-size: 0.8rem;
+    color: var(--text-light);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 2px;
+  }
+  details.dp-day[open] .dp-summary-line { display: none; }
+  .dp-note span:last-child { min-width: 0; overflow-wrap: anywhere; }
+  .dp-memory-text { font-size: 0.9rem; line-height: 1.55; overflow-wrap: anywhere; }
 
   /* Chat history layout */
   .chat-history-container {
@@ -1052,6 +1090,7 @@ let dailyData = null;      // { dayCount, streak, rung, today, log }
 let imData = null;         // { focus, progress }
 let curriculumData = null; // { blocks, grammar, im } — written by the student app
 let memoryData = [];       // Cosmo's own end-of-session notes
+let inputStats = {};       // typed vs dictated, per day
 
 // ========== CONSTANTS ==========
 
@@ -1275,6 +1314,7 @@ async function loadFromSync() {
 
     // Daily practice + curriculum progress (read-only, same deal)
     if (data.curriculum) curriculumData = data.curriculum;
+    if (data.inputStats) inputStats = data.inputStats;
     if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
     if (data.im) { imData = data.im; renderImProgress(); }
     if (data.memories) { memoryData = data.memories; renderMemories(); }
@@ -1570,7 +1610,10 @@ async function cloudPullParent() {
     if (!d) return;
     if (d.transcripts) { transcripts = d.transcripts; renderTranscriptList(); }
     if (d.studyTime) { studyTime = d.studyTime; renderStudyTime(); }
+    // set every input BEFORE rendering — renderDailyPractice reads inputStats, so
+    // assigning it afterwards left the typing panel blank until the next poll
     if (d.curriculum) curriculumData = d.curriculum;
+    if (d.inputStats) inputStats = d.inputStats;
     if (d.daily) { dailyData = d.daily; renderDailyPractice(); }
     if (d.im) { imData = d.im; renderImProgress(); }
     if (d.memories) { memoryData = d.memories; renderMemories(); }
@@ -1642,7 +1685,7 @@ document.addEventListener('visibilitychange', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-13T16:53:40Z';
+const COSMO_BUILD = '2026-08-14T17:37:57Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -1737,6 +1780,8 @@ function importSyncData() {
       if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
       if (data.im) { imData = data.im; renderImProgress(); }
       if (data.memories) { memoryData = data.memories; renderMemories(); }
+      if (data.inputStats) { inputStats = data.inputStats; renderDailyPractice(); }
+
       const updateEl = document.getElementById('syncStudentUpdate');
       if (data.studentLastWrite) {
         const d = new Date(data.studentLastWrite);
@@ -2187,16 +2232,21 @@ function renderMemories() {
     el.innerHTML = '<div class="dp-empty">No session notes yet. They appear after her first proper conversation.</div>';
     return;
   }
-  el.innerHTML = [...memoryData].reverse().map(m => {
+  const today = new Date().toDateString();
+  el.innerHTML = [...memoryData].reverse().map((m, idx) => {
     const d = new Date(m.date);
-    return `<div class="dp-day">
-      <div class="dp-day-head">
+    const isToday = d.toDateString() === today;
+    const summary = m.summary || '';
+    return `<details class="dp-day ${isToday ? 'dp-today' : ''}" ${idx === 0 ? 'open' : ''}>
+      <summary>
+        <span class="dp-caret">&#x25B6;</span>
         <span class="dp-date">${d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' })}</span>
         <span class="dp-pill done">${escapeHtml(MEMORY_MODE_LABELS[m.mode] || m.mode || '')}</span>
         <span class="dp-total">${d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' })}</span>
-      </div>
-      <div style="font-size:0.88rem;line-height:1.5;">${escapeHtml(m.summary || '')}</div>
-    </div>`;
+        <span class="dp-summary-line">${escapeHtml(summary)}</span>
+      </summary>
+      <div class="dp-body"><div class="dp-memory-text">${escapeHtml(summary)}</div></div>
+    </details>`;
   }).join('');
 }
 
@@ -2278,6 +2328,36 @@ function renderDailyPractice() {
       </div>
     </div>`;
 
+  // typed vs dictated — the writing blocks only count if she's actually writing
+  const todayKey = todayNorm && todayNorm.date;
+  const st = (inputStats && todayKey && inputStats[todayKey]) || null;
+  let typingHtml = '';
+  if (st) {
+    const total = (st.typed || 0) + (st.dictated || 0) + (st.pasted || 0);
+    const pct = total ? Math.round(((st.typed || 0) / total) * 100) : 0;
+    const bits = [`${st.typed || 0} typed`];
+    if (st.dictated) bits.push(`${st.dictated} dictated`);
+    if (st.pasted) bits.push(`${st.pasted} pasted`);
+    let verdict, colour;
+    if (!total) { verdict = ''; colour = 'var(--text-light)'; }
+    else if (pct >= 80) { verdict = 'She is doing the writing.'; colour = 'var(--secondary)'; }
+    else if (pct >= 40) { verdict = 'Mixed — some of it is spoken.'; colour = '#b1740a'; }
+    else { verdict = 'Mostly dictated — worth asking her to type.'; colour = '#d63031'; }
+    typingHtml = `
+      <div class="dp-sub">How she's writing, today</div>
+      <div class="dp-unit-row">
+        <span class="dp-unit-label">Typed vs dictated</span>
+        <span class="study-time-bar-track"><span class="study-time-bar-fill" style="width:${pct}%"></span></span>
+        <span class="dp-unit-count">${pct}%</span>
+      </div>
+      <div style="font-size:0.8rem;color:${colour};margin-top:-2px;">
+        ${bits.join(' &middot; ')}${verdict ? ' &mdash; ' + verdict : ''}
+      </div>
+      <div style="font-size:0.74rem;color:var(--text-light);margin-top:6px;">
+        Worked out by comparing keystrokes to characters sent, so it's an estimate &mdash; a long paste or an autocomplete run can read as dictation.
+      </div>`;
+  }
+
   const ladderHtml = ladder.length ? `
     <div class="dp-sub">Grammar ladder &mdash; currently on <span style="color:var(--primary);">${escapeHtml(rung ? rung.title : '?')}</span> (${rungIdx + 1} of ${ladder.length})</div>
     <div class="dp-ladder">
@@ -2295,17 +2375,23 @@ function renderDailyPractice() {
     const notes = blocks.filter(b => d.notes[b.id]).map(b =>
       `<div class="dp-note"><span class="dp-note-k">${escapeHtml(b.label)}</span><span>${escapeHtml(d.notes[b.id])}</span></div>`
     ).join('');
-    return `<div class="dp-day ${d.isToday ? 'dp-today' : ''}">
-      <div class="dp-day-head">
+    // one-line teaser so a collapsed day still says something
+    const firstNote = blocks.map(b => d.notes[b.id]).find(Boolean) || '';
+    return `<details class="dp-day ${d.isToday ? 'dp-today' : ''}" ${d.isToday ? 'open' : ''}>
+      <summary>
+        <span class="dp-caret">&#x25B6;</span>
         <span class="dp-date">${dpFormatDate(d.date)}</span>
         ${pills}
         <span class="dp-total">${total} min</span>
+        ${firstNote ? `<span class="dp-summary-line">${escapeHtml(firstNote)}</span>` : ''}
+      </summary>
+      <div class="dp-body">
+        ${notes ? `<div class="dp-notes">${notes}</div>` : '<div class="dp-empty" style="font-size:0.82rem;">No notes logged for this day.</div>'}
       </div>
-      ${notes ? `<div class="dp-notes">${notes}</div>` : '<div class="dp-empty" style="font-size:0.82rem;">No notes logged for this day.</div>'}
-    </div>`;
+    </details>`;
   }).join('') : '<div class="dp-empty">Nothing logged yet.</div>';
 
-  el.innerHTML = `${stats}${ladderHtml}<div class="dp-sub">Day by day</div>${dayCards}`;
+  el.innerHTML = `${stats}${typingHtml}${ladderHtml}<div class="dp-sub">Day by day</div>${dayCards}`;
 }
 
 function renderImProgress() {
