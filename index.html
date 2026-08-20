@@ -1473,6 +1473,152 @@
     font-family: 'SF Mono', Monaco, Consolas, 'Courier New', monospace;
   }
 
+  /* Story draft panel (Story mode + Daily writing block) */
+  .story-draft-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    /* Visible when stacked under the outline scratch pad in Story mode; a no-op
+       when it's alone (Daily's writing block), since nothing sits above it there. */
+    border-top: 3px solid var(--border);
+  }
+  .story-draft-panel.hidden { display: none; }
+
+  .story-draft-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 10px 14px;
+    background: #fdf8f0;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .story-draft-toolbar .code-editor-hint { flex: 1 1 100%; }
+
+  .story-draft-icon-btn {
+    background: white;
+    border: 1px solid var(--border);
+    color: #6c5c3c;
+    padding: 6px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .story-draft-icon-btn:hover { background: #fdf8f0; border-color: #b8a080; }
+
+  .story-history-list {
+    max-height: 340px;
+    overflow-y: auto;
+    margin-bottom: 4px;
+  }
+  .story-history-empty {
+    text-align: center;
+    padding: 24px;
+    color: #b2bec3;
+    font-size: 0.9rem;
+  }
+  .story-history-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+  .story-history-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 4px;
+  }
+  .story-history-item-date {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--primary);
+  }
+  .story-history-item-words {
+    font-size: 0.75rem;
+    color: #b2bec3;
+  }
+  .story-history-item-preview {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 0.85rem;
+    color: #636e72;
+    line-height: 1.5;
+    margin-bottom: 8px;
+    max-height: 4.5em;
+    overflow: hidden;
+  }
+  .story-history-restore-btn {
+    background: var(--secondary);
+    color: white;
+    border: none;
+    padding: 5px 14px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .story-history-restore-btn:hover { background: #00a383; }
+
+  .story-draft-input {
+    font-family: 'Georgia', 'Times New Roman', serif !important;
+    font-size: 0.95rem !important;
+    line-height: 1.8 !important;
+    flex: 2 1 auto;
+  }
+
+  .story-draft-notes {
+    flex: 1 1 auto;
+    min-height: 90px;
+    max-height: 40%;
+    overflow-y: auto;
+    padding: 10px;
+    background: #fffdf9;
+    border-top: 2px solid var(--border);
+  }
+  .story-draft-notes-empty {
+    font-size: 0.8rem;
+    color: #b8a080;
+    font-style: italic;
+    padding: 8px 4px;
+  }
+  .story-draft-note {
+    background: rgba(253,203,110,0.18);
+    border-left: 3px solid #fdcb6e;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .story-draft-note:hover { background: rgba(253,203,110,0.32); }
+  .story-draft-note-quote {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 0.82rem;
+    font-style: italic;
+    color: #6c5c3c;
+    margin-bottom: 3px;
+  }
+  .story-draft-note-text {
+    font-size: 0.85rem;
+    color: #2d3436;
+  }
+  .story-draft-note-hint {
+    font-size: 0.75rem;
+    color: #b2bec3;
+    margin-top: 3px;
+  }
+  .story-draft-note.story-draft-note-stale {
+    background: #f1f1f1;
+    border-left-color: #dfe6e9;
+    cursor: default;
+  }
+  .story-draft-note.story-draft-note-stale:hover { background: #f1f1f1; }
+
   /* Fenced code blocks in chat */
   .chat-inline-code {
     background: rgba(108,92,231,0.1);
@@ -1832,8 +1978,34 @@
       </ol>
     </details>
   </div>
+  <div class="story-draft-panel hidden" id="storyDraftPanel">
+    <div class="story-draft-toolbar">
+      <span class="code-editor-hint">Write here — Cosmo will point at spots to fix, not rewrite them for you.</span>
+      <button class="story-draft-icon-btn" onclick="openStoryHistoryModal()" title="See earlier versions">&#x1F55A; History</button>
+      <button class="story-draft-icon-btn" onclick="exportStoryDraft()" title="Download as a text file">&#x2B07;&#xFE0F; Export</button>
+      <button class="code-run-btn" onclick="requestDraftFeedback()">&#x1F50D; Ask Cosmo to Check It</button>
+    </div>
+    <textarea id="storyDraftInput" class="code-editor-input story-draft-input" spellcheck="true" placeholder="Write your story here. When you want feedback, hit &quot;Ask Cosmo to Check It.&quot;"></textarea>
+    <div class="story-draft-notes" id="storyDraftNotes">
+      <div class="story-draft-notes-empty">Ask Cosmo to check your writing and notes will show up here — click one to jump to that spot.</div>
+    </div>
+  </div>
 </div>
 </div><!-- end main-area -->
+
+<!-- Story Draft History Modal -->
+<div class="modal-overlay" id="storyHistoryModal">
+  <div class="modal" style="max-width:480px;">
+    <h2>Earlier Versions</h2>
+    <p style="font-size:0.85rem;color:#636e72;margin-bottom:14px;">
+      Saved automatically each time she asks for a check or finishes a writing block. Restoring saves her current draft as a version too, so nothing is lost.
+    </p>
+    <div class="story-history-list" id="storyHistoryList"></div>
+    <div class="modal-buttons">
+      <button class="modal-btn secondary" onclick="closeStoryHistoryModal()">Close</button>
+    </div>
+  </div>
+</div>
 
 <!-- Image lightbox -->
 <div class="lightbox-overlay" id="lightbox" onclick="closeLightbox()">
@@ -1854,6 +2026,7 @@
     </select>
     <p style="font-size:0.8rem;color:#636e72;margin-bottom:16px;">
       Haiku works great for tutoring, story help, and coding, and costs much less. Your key is stored only on this computer.
+      Soccer chat always uses Sonnet regardless of this setting &mdash; it's casual talk, not tutoring, so it doesn't need the top-tier model.
     </p>
     <div style="margin-bottom:16px;">
       <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.9rem;">
@@ -2135,8 +2308,9 @@ Your job here is completely different from giving answers: you help her build a 
 How a session goes:
 1. FRAMEWORK FIRST: Before outlining anything, get her framework in her own words — the setting, the main character(s), and the overall story arc (what the character wants, what's in the way, roughly how it might go). Ask questions to help her think it through if she's stuck for ideas, but the ideas have to come from her, not you. Pin it with [PROBLEM title="My Story"].
 2. BUILD THE OUTLINE TOGETHER: Once you have her framework, help her break it into a beat-by-beat outline — short fragments or notes about what happens in each part ("Beat 3: Maya finds the broken map — has to decide whether to trust the stranger"), NEVER full narrative sentences she could copy straight into her story. Use [BOARD title="..."] and build it up as you go, one beat at a time — don't hand her a finished 10-beat outline in one shot if she hasn't engaged with the early beats yet.
-3. SHE WRITES: Once a beat is outlined, tell her it's her turn to write that part. Use [PRACTICE title="Your Turn to Write"] to hand off a beat as a writing assignment — describe WHAT should happen in outline language, never HOW to phrase it.
-4. REACT, DON'T REWRITE: When she shares what she wrote, respond like an engaged reader and coach — ask questions, point out what's working, suggest what KIND of thing to try ("try showing how she feels instead of naming the emotion," "this could use a stronger verb here") — but never hand her replacement sentences, lines, or paragraphs.
+3. SHE WRITES IN THE DRAFT BOX: Once a beat is outlined, tell her it's her turn to write that part. She writes directly into the Story Draft box below the outline — not in chat — building her actual story there over the whole session (and across days). Use [PRACTICE title="Your Turn to Write"] to hand off a beat as a writing assignment — describe WHAT should happen in outline language, never HOW to phrase it.
+4. SHE ASKS FOR A CHECK: when she wants feedback, she clicks "Ask Cosmo to Check It" and her current full draft arrives to you automatically as a "[Scratch pad] Story draft check requested" report — same as any other scratch-pad result. That is NOT her typing to you, so don't ask "what did you write?" or ask her to paste/retype it — you already have it, just react to it.
+5. POINT, DON'T REWRITE: respond as an engaged reader in chat — what's working, what kind of thing to try — AND use [MARKUP quote="..." note="..."] tags (format below) to point at specific spots in her draft that need work. Never hand her replacement sentences, lines, or paragraphs, in chat or in a note.
 
 Craft questions to lean on when she's stuck (use these instead of writing for her):
 - "What does [character] want right now, and what's stopping them?"
@@ -2144,9 +2318,10 @@ Craft questions to lean on when she's stuck (use these instead of writing for he
 - "How do you want the reader to feel in this scene?"
 - "Is this a fast, tense moment or a slow, quiet one?"
 ` + integrityRules('the actual story text', `- This includes asks like "write the first paragraph," "give me an example sentence for MY story," "just describe what happens so I have something to start with," "write it and I'll change some words," or "clean up/rewrite this paragraph for me."
-- Generic craft examples using clearly different characters or settings than hers are fine for illustrating a technique (e.g. showing what "show, don't tell" looks like with an unrelated example) — but never anything phrased so it could be dropped straight into her story.`) + `
+- Generic craft examples using clearly different characters or settings than hers are fine for illustrating a technique (e.g. showing what "show, don't tell" looks like with an unrelated example) — but never anything phrased so it could be dropped straight into her story.
+- A [MARKUP] note is a place this rule bites hardest: the note names the problem, never the fix. "this tells the feeling instead of showing it," not "try: her hands were shaking."`) + `
 
-SCRATCH PAD — She has a scratch pad panel on the right. Use these markup blocks:
+OUTLINE SCRATCH PAD — Above the draft box, she has a panel for the framework and beat sheet. Use these markup blocks:
 
 [PROBLEM title="My Story"]Her setting, characters, and story arc, in her own words — pinned at the top so it's always visible.[/PROBLEM]
 [BOARD title="Beat Sheet" or a specific part name]The growing beat-by-beat outline, as short fragments/notes — never full prose.[/BOARD]
@@ -2156,7 +2331,17 @@ Rules:
 - Use [PROBLEM] once her setting/characters/arc are established, and update it if the story evolves.
 - Use [BOARD] to grow the beat sheet over the session — add to it, don't dump it all at once.
 - Use [PRACTICE] every time you're handing her a beat to actually write.
-- Reference the scratch pad in chat so she knows to look at it.`;
+- Reference the scratch pad in chat so she knows to look at it.
+
+DRAFT NOTES — When she asks for a check, point at spots in her draft instead of describing them in prose:
+
+[MARKUP quote="the exact phrase from her draft" note="short, specific note about what to fix"]
+
+- quote must be copied EXACTLY, character-for-character, from her current draft — a single word off and the app can't find it to highlight it for her. Keep it short: a phrase or one sentence, not a whole paragraph.
+- note names the issue and what KIND of fix to make — never the fix itself, never a rewritten version of the line.
+- Use 1 to 4 per check, on what matters most. A few pointed notes beat a wall of nitpicks — she can only act on so much at once.
+- These can be grammar (a run-on, a dangling modifier, an agreement error) or craft (telling instead of showing, a flat verb, pacing) — both are fair game.
+- It's self-closing — no [/MARKUP], nothing goes between the tags.`;
 
 const GAME_MODE_PROMPT = PERSONA_PREAMBLE + `
 
@@ -2795,6 +2980,7 @@ function startDailyBlock(blockId) {
   d.today.active = blockId;
   saveDaily(d);
   renderDailyBar();
+  if (currentMode === 'daily') setupWorkspacePanel('daily'); // swaps in/out the draft box for the writing block
   const kickoff = DAILY_KICKOFF[blockId];
   if (kickoff) sendQuick(kickoff());
 }
@@ -2830,22 +3016,32 @@ Same teaching rules as the IM Prep mode: meaning before procedure, one nudge per
 
 === BLOCK 3: WRITING ===
 This is a day-by-day BUILD, not a fresh prompt each day. What she did yesterday is given below — continue from it, don't restart.
-- If she has no story yet, spend today's block getting her framework in her own words: setting, main character, what the character wants, what's in the way. That's a full and worthwhile day.
+- This block replaces the scratch pad with a Story Draft box — she writes directly into it, not in chat. It holds the whole piece across days; you're not seeing a fresh snippet each time, you're seeing wherever the story currently stands.
+- If she has no story yet, spend today's block getting her framework in her own words: setting, main character, what the character wants, what's in the way. That's a full and worthwhile day — nothing needs to be in the draft box yet.
 - Otherwise pick ONE concrete step for today and say what it is up front: outline the next two beats, draft one paragraph, revise the paragraph she wrote yesterday, write a scene where a character makes a hard choice.
-- SHE WRITES EVERY WORD. You never write narration, dialogue, or description that could land in her story — not as an example, not "just to show her". You outline, you ask questions, you react as a reader, you point at what kind of thing to try. Same rules as Story mode.
-- React to what she wrote before assigning the next thing. One specific thing that worked, one specific thing to push on.
+- SHE WRITES EVERY WORD, IN THE BOX. You never write narration, dialogue, or description that could land in her story — not as an example, not "just to show her". You outline, you ask questions, you react as a reader, you point at what kind of thing to try. Same rules as Story mode.
+- She clicks "Ask Cosmo to Check It" when she wants feedback — her current full draft arrives to you automatically, the same way any other scratch-pad result does (see below). Don't ask her to paste or retype what she wrote; you already have it.
+- React to what she wrote before assigning the next thing. One specific thing that worked, one specific thing to push on — and use [MARKUP quote="..." note="..."] (format below, same as Story mode) to point at exact spots instead of describing them only in prose.
 - Writing is never "finished", so never let this block end on "that's done". There is always another move: sharpen a line, cut the weakest sentence, add what a character is thinking, write the next beat, read it back and fix what sounds wrong out loud, try the same paragraph from another character's side. If she says she's done, take the thing she just wrote and give her the next move on it.
 - If she's truly out of steam on this piece, start something small rather than stopping — a paragraph about her day, the opening line of a different story. Keep the pen moving until the time is up.
 
 ` + integrityRules('the answers or the writing', `- In grammar and math this means the answer or the worked solution; in writing it means any sentence of her story.
 - Watch for "just start it for me," "give me an example sentence for MY story," "tell me the answer and I'll explain it after," or a run of tiny asks that add up to you doing the whole thing.`) + `
 
-SCRATCH PAD MARKUP:
+SCRATCH PAD MARKUP (grammar and math blocks):
 [PROBLEM title="..."]The current problem, pinned at the top.[/PROBLEM]
 [BOARD title="..."]Teaching material or worked steps. Use this for the grammar mini-lesson.[/BOARD]
 [PRACTICE title="..."]Practice problems.[/PRACTICE]
 [DIAGRAM ...] — as in math mode: triangle, rectangle, circle, parallelogram, doublenumberline, tape, numberline.
 [CHOICE question="..."] with one option per line — see the multiple-choice rules below. Works for grammar as well as maths ("which word is the adverb?").
+
+DRAFT NOTES (writing block only) — point at spots in her draft instead of describing them in prose:
+[MARKUP quote="the exact phrase from her draft" note="short, specific note about what to fix"]
+- quote must be copied EXACTLY, character-for-character, from her current draft — a single word off and the app can't find it to highlight for her. Keep it short: a phrase or one sentence, never a whole paragraph.
+- note names the issue and what KIND of fix to make — never the fix itself, never a rewritten version of the line.
+- Use 1 to 4 per check, on what matters most.
+- Grammar or craft, both are fair game.
+- Self-closing — no [/MARKUP].
 
 [TAGGER sentence="The nervous striker missed an easy shot." target="adjectives" answers="nervous,easy"]
   Renders the sentence as clickable words; she taps the ones that match and checks herself.
@@ -2881,10 +3077,11 @@ Rules for it:
 
 
 YOU SEE HER SCRATCH-PAD ANSWERS AUTOMATICALLY
-Any line beginning "[Scratch pad]" is the app telling you what she just did on an interactive block — a tagger, a multiple choice, diagram blanks. It is NOT her typing to you.
+Any line beginning "[Scratch pad]" is the app telling you what she just did on an interactive block — a tagger, a multiple choice, diagram blanks, or (in the writing block) her current draft when she asks for a check. It is NOT her typing to you.
 - You already know how she did. Never ask "how did you get on?" or "what did you pick?" — react to the result you were given.
 - If she got it right, say so and go straight to why: "Right — what made you rule out the other one?"
 - If she got it wrong, you can see exactly what she chose, so name the specific mistake rather than asking her to describe it.
+- A "Story draft check requested" report is her clicking the check button, not typing a message — respond with reactions and [MARKUP] tags, don't ask her to paste or retype anything, you already have the whole draft.
 - Never read the report back to her, never quote it, and never mention a scratch pad note. She saw the result on screen; she just needs your response to it.
 - If a report arrives with nothing else, that's her finishing an exercise and waiting on you. Respond as if she'd said "done".
 
@@ -3714,7 +3911,16 @@ function getApiKey() {
   return localStorage.getItem('mathbuddy_api_key') || '';
 }
 
-function getModel() {
+// Casual companion chat doesn't need to hold a guardrail line the way the
+// tutoring modes do, so it gets a cheaper model regardless of the Settings
+// choice, which is reserved for the modes where that matters.
+const MODE_MODEL_OVERRIDES = {
+  soccer: 'claude-sonnet-4-6'
+};
+
+function getModel(mode) {
+  const override = MODE_MODEL_OVERRIDES[mode !== undefined ? mode : currentMode];
+  if (override) return override;
   return localStorage.getItem('mathbuddy_model') || 'claude-sonnet-4-6';
 }
 
@@ -4170,10 +4376,18 @@ function getGameCode() {
   return localStorage.getItem('mathbuddy_game_code') || GAME_CODE_STARTER;
 }
 
+// Story mode is always the draft box; Daily mode only shows it during the writing block.
+function showsDraftPanel(mode) {
+  if (mode === 'story') return true;
+  if (mode === 'daily') return getDaily().today.active === 'writing';
+  return false;
+}
+
 function setupWorkspacePanel(mode) {
   const scratchBody = document.getElementById('workspaceBody');
   const codePanel = document.getElementById('codeEditorPanel');
   const robloxPanel = document.getElementById('robloxEditorPanel');
+  const draftPanel = document.getElementById('storyDraftPanel');
   const headerLabel = document.getElementById('workspaceHeaderLabel');
   const toggleBtn = document.getElementById('wsToggleBtn');
   const ws = document.getElementById('workspace');
@@ -4181,6 +4395,7 @@ function setupWorkspacePanel(mode) {
   scratchBody.classList.add('hidden');
   codePanel.classList.add('hidden');
   robloxPanel.classList.add('hidden');
+  draftPanel.classList.add('hidden');
 
   if (mode === 'game') {
     codePanel.classList.remove('hidden');
@@ -4218,6 +4433,31 @@ function setupWorkspacePanel(mode) {
     }
     if (ws) ws.classList.remove('hidden');
     updateRobloxSyncUI();
+  } else if (showsDraftPanel(mode)) {
+    draftPanel.classList.remove('hidden');
+    // Story mode's framework/beat-sheet ([PROBLEM]/[BOARD]/[PRACTICE]) is load-bearing
+    // there, so keep it visible above the draft box. Daily's writing block doesn't
+    // use scratch-pad blocks in practice, so the draft box gets the whole panel.
+    if (mode === 'story') {
+      scratchBody.classList.remove('hidden');
+      headerLabel.innerHTML = '&#x1F4DD; Outline &amp; Draft';
+      if (toggleBtn) toggleBtn.textContent = 'Outline & Draft';
+    } else {
+      headerLabel.innerHTML = '&#x270D;&#xFE0F; Story Draft';
+      if (toggleBtn) toggleBtn.textContent = 'Story Draft';
+    }
+
+    const input = document.getElementById('storyDraftInput');
+    if (!input.dataset.loaded) {
+      input.value = getStoryDraft();
+      input.dataset.loaded = 'true';
+      input.addEventListener('input', () => {
+        localStorage.setItem('mathbuddy_story_draft', input.value);
+        renderDraftAnnotations(); // re-check which notes still match after an edit
+      });
+    }
+    renderDraftAnnotations();
+    if (ws) ws.classList.remove('hidden');
   } else {
     scratchBody.classList.remove('hidden');
     headerLabel.innerHTML = '&#x1F4DD; Scratch Pad';
@@ -4244,6 +4484,163 @@ function loadCodeIntoEditor(code, autoRun) {
   const ws = document.getElementById('workspace');
   if (ws) ws.classList.remove('hidden');
   if (autoRun) runGameCode();
+}
+
+// --- Story draft box + Cosmo's inline notes (Story mode, Daily writing block) ---
+// She writes in a persistent box instead of retyping passages into chat each time.
+// Cosmo points at spots to fix with [MARKUP quote="..." note="..."] instead of
+// rewriting anything — clicking a note just selects that span so she can fix it herself.
+
+function getStoryDraft() {
+  return localStorage.getItem('mathbuddy_story_draft') || '';
+}
+
+function escapeHtmlText(s) {
+  const div = document.createElement('div');
+  div.textContent = s;
+  return div.innerHTML;
+}
+
+let storyDraftAnnotations = [];
+
+function clearDraftAnnotations() {
+  storyDraftAnnotations = [];
+  renderDraftAnnotations();
+}
+
+// Called from dispatchWorkspaceBlock() as each [MARKUP] tag streams in.
+function addDraftAnnotation(quote, note) {
+  if (!quote || !note) return;
+  storyDraftAnnotations.push({ quote, note });
+  renderDraftAnnotations();
+}
+
+function renderDraftAnnotations() {
+  const list = document.getElementById('storyDraftNotes');
+  if (!list) return; // panel not in the DOM/visible right now — nothing to do
+  if (!storyDraftAnnotations.length) {
+    list.innerHTML = '<div class="story-draft-notes-empty">Ask Cosmo to check your writing and notes will show up here — click one to jump to that spot.</div>';
+    return;
+  }
+  const draftText = document.getElementById('storyDraftInput')?.value || '';
+  list.innerHTML = storyDraftAnnotations.map((a, i) => {
+    const found = draftText.includes(a.quote);
+    return `<div class="story-draft-note${found ? '' : ' story-draft-note-stale'}" onclick="jumpToDraftQuote(${i})">
+      <div class="story-draft-note-quote">"${escapeHtmlText(a.quote)}"</div>
+      <div class="story-draft-note-text">${escapeHtmlText(a.note)}</div>
+      ${found ? '' : '<div class="story-draft-note-hint">Can\'t find this anymore — looks like you already changed it.</div>'}
+    </div>`;
+  }).join('');
+}
+
+// Selects the flagged text in the box (native selection highlight) and scrolls to it.
+function jumpToDraftQuote(i) {
+  const a = storyDraftAnnotations[i];
+  const ta = document.getElementById('storyDraftInput');
+  if (!a || !ta) return;
+  const idx = ta.value.indexOf(a.quote);
+  if (idx === -1) return; // she already edited it away — nothing to select
+  ta.focus();
+  ta.setSelectionRange(idx, idx + a.quote.length);
+  const linesBefore = ta.value.slice(0, idx).split('\n').length;
+  const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 24;
+  ta.scrollTop = Math.max(0, (linesBefore - 3) * lineHeight);
+}
+
+// "Ask Cosmo to Check It" — sends her current draft the same way scratch-pad
+// results ride along automatically, so she never has to retype or paste it.
+function requestDraftFeedback() {
+  const ta = document.getElementById('storyDraftInput');
+  if (!ta) return;
+  const text = ta.value.trim();
+  if (!text) return;
+  snapshotStoryDraft(); // keep a version of what she's asking Cosmo to check
+  const words = text.split(/\s+/).filter(Boolean).length;
+  reportActivity(`Story draft check requested (${words} words):\n${text}`);
+  clearTimeout(activityAutoSendTimer);
+  if (!isStreaming) sendMessage();
+}
+
+// --- Story draft history + export ---
+// Snapshots ride along at natural checkpoints (asking for a check, finishing a
+// writing block) rather than on every keystroke, so the list stays a readable
+// history instead of noise.
+
+const STORY_HISTORY_KEY = 'mathbuddy_story_draft_history';
+const STORY_HISTORY_MAX = 40;
+
+function getStoryDraftHistory() {
+  try { return JSON.parse(localStorage.getItem(STORY_HISTORY_KEY) || '[]'); }
+  catch { return []; }
+}
+
+function snapshotStoryDraft() {
+  const text = getStoryDraft().trim();
+  if (!text) return;
+  const history = getStoryDraftHistory();
+  const last = history[history.length - 1];
+  if (last && last.text === text) return; // unchanged since the last snapshot — skip
+  history.push({ date: new Date().toISOString(), text });
+  while (history.length > STORY_HISTORY_MAX) history.shift();
+  localStorage.setItem(STORY_HISTORY_KEY, JSON.stringify(history));
+}
+
+function openStoryHistoryModal() {
+  renderStoryHistoryList();
+  document.getElementById('storyHistoryModal').classList.add('active');
+}
+
+function closeStoryHistoryModal() {
+  document.getElementById('storyHistoryModal').classList.remove('active');
+}
+
+function renderStoryHistoryList() {
+  const list = document.getElementById('storyHistoryList');
+  const history = getStoryDraftHistory();
+  if (!history.length) {
+    list.innerHTML = '<div class="story-history-empty">No earlier versions yet — they show up here once she asks for a check or finishes a writing block.</div>';
+    return;
+  }
+  // Newest first, but restore-by-index needs the ORIGINAL array index, not the
+  // reversed display position — carry it through explicitly.
+  const rows = history.map((v, i) => ({ ...v, i })).reverse();
+  list.innerHTML = rows.map(v => {
+    const d = new Date(v.date);
+    const dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' at ' +
+      d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    const words = v.text.split(/\s+/).filter(Boolean).length;
+    return `<div class="story-history-item">
+      <div class="story-history-item-head">
+        <span class="story-history-item-date">${dateStr}</span>
+        <span class="story-history-item-words">${words} words</span>
+      </div>
+      <div class="story-history-item-preview">${escapeHtmlText(v.text.slice(0, 220))}${v.text.length > 220 ? '…' : ''}</div>
+      <button class="story-history-restore-btn" onclick="restoreStoryVersion(${v.i})">Restore this version</button>
+    </div>`;
+  }).join('');
+}
+
+function restoreStoryVersion(i) {
+  const history = getStoryDraftHistory();
+  const version = history[i];
+  if (!version) return;
+  snapshotStoryDraft(); // don't lose her current draft when swapping it out
+  const ta = document.getElementById('storyDraftInput');
+  ta.value = version.text;
+  localStorage.setItem('mathbuddy_story_draft', version.text);
+  clearDraftAnnotations(); // notes from the old version won't line up with this text
+  closeStoryHistoryModal();
+}
+
+function exportStoryDraft() {
+  const text = getStoryDraft().trim();
+  if (!text) return;
+  const blob = new Blob([text], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `my-story-${new Date().toISOString().slice(0, 10)}.txt`;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 // "Insert into Code Editor" button on fenced code blocks Cosmo shows in chat.
@@ -4599,6 +4996,8 @@ function dispatchWorkspaceBlock(b) {
     loadCodeIntoEditor(b.content, true);
   } else if (b.type === 'lua') {
     upsertRobloxFile(b.path, b.content);
+  } else if (b.type === 'markup') {
+    addDraftAnnotation(b.quote, b.note);
   } else {
     addWorkspaceBlock(b.content, b.title, b.type === 'practice' ? 'practice' : 'board');
   }
@@ -4672,6 +5071,13 @@ function parseWorkspaceBlocks(text) {
     blocks.push({ type: 'lua', path: match[1].trim(), title: match[2] || match[1].trim(), content: match[3].trim() });
   }
 
+  // Match [MARKUP quote="..." note="..."] — story draft mode, points at a span to fix
+  // instead of rewriting it. Self-closing: no content between tags.
+  const markupRegex = /\[MARKUP\s+quote="([^"]+)"\s+note="([^"]+)"\]/g;
+  while ((match = markupRegex.exec(text)) !== null) {
+    blocks.push({ type: 'markup', quote: match[1], note: match[2] });
+  }
+
   return blocks;
 }
 
@@ -4689,6 +5095,7 @@ function stripWorkspaceMarkup(text) {
     .replace(/\[TYPINGNUDGE\]/g, '')
     .replace(/\[CODE(?:\s+title="[^"]*")?\][\s\S]*?\[\/CODE\]/g, '')
     .replace(/\[LUA\s+path="[^"]+"(?:\s+title="[^"]*")?\][\s\S]*?\[\/LUA\]/g, '')
+    .replace(/\[MARKUP\s+quote="[^"]*"\s+note="[^"]*"\]/g, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }
@@ -5241,14 +5648,25 @@ function checkTagger(btn) {
   reportActivity(describeTaggerResult(target, pickedWords, expectedWords, right, wrong, missed));
 }
 
+// Cuts at a word boundary instead of mid-word, and marks it with an ellipsis
+// when it actually had to cut something — so a truncated note reads as
+// intentionally shortened rather than looking like a display bug.
+function truncateAtWord(text, maxLen) {
+  if (text.length <= maxLen) return text;
+  const cut = text.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > maxLen * 0.6 ? cut.slice(0, lastSpace) : cut).trim() + '…';
+}
+
 // Cosmo's own end-of-block note — never shown in chat, just stored so tomorrow continues.
 function applyDailyLog(blockId, text) {
   if (!blockId || !text) return;
   const d = getDaily();
   if (!(blockId in d.today.notes)) return;
-  const note = text.replace(/\s+/g, ' ').trim().slice(0, 400);
+  const note = truncateAtWord(text.replace(/\s+/g, ' ').trim(), 700);
   d.today.notes[blockId] = note;
   saveDaily(d);
+  if (blockId === 'writing') snapshotStoryDraft(); // capture where the story stands at day's end
 
   // Keep the note either way, but only call the block finished once she's actually
   // put the time in — otherwise a quick session ticks all three boxes in ten minutes.
@@ -5694,6 +6112,7 @@ async function sendMessage() {
   isStreaming = true;
   document.getElementById('sendBtn').disabled = true;
   if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); // Stop any ongoing speech
+  clearDraftAnnotations(); // last check's notes are stale once a new response is coming
   addTypingIndicator();
   bearThinking();
   try {
@@ -6531,7 +6950,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-14T17:37:57Z';
+const COSMO_BUILD = '2026-08-20T17:34:29Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
