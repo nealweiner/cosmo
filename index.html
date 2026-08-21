@@ -2813,6 +2813,56 @@ function saveDaily(d) {
   localStorage.setItem(DAILY_KEY, JSON.stringify(d));
 }
 
+// One-time self-heal for a shipped bug where daily notes were hard-cut at exactly
+// 400 characters, mid-word, before being saved. A cloud push always rewrites the
+// whole `daily` object from local state, so a server-side patch alone doesn't
+// stick — this fixes it at the source, using the untruncated [DAILYLOG] text
+// that's still sitting in her own saved transcripts.
+// A note landing at EXACTLY 400 chars is the bug's fingerprint (the old code was
+// literally `.slice(0, 400)`) — a real note landing on that exact length by
+// chance is effectively impossible, so this has no meaningful false-positive risk.
+function recoverDailyLogText(dateKey, blockId, currentLen) {
+  const re = new RegExp(`\\[DAILYLOG\\s+block="${blockId}"\\]([\\s\\S]*?)\\[\\/DAILYLOG\\]`, 'g');
+  let best = null;
+  for (const t of getTranscripts()) {
+    if (t.mode !== 'daily' || (t.date || '').slice(0, 10) !== dateKey) continue;
+    for (const m of (t.messages || [])) {
+      if (m.role !== 'assistant') continue;
+      re.lastIndex = 0;
+      let match;
+      while ((match = re.exec(m.text || '')) !== null) {
+        const recovered = match[1].replace(/\s+/g, ' ').trim();
+        if (!best || recovered.length > best.length) best = recovered;
+      }
+    }
+  }
+  return (best && best.length > currentLen) ? truncateAtWord(best, 700) : null;
+}
+
+function repairTruncatedDailyNotes() {
+  const d = getDaily();
+  let changed = false;
+
+  const fixEntry = (notes, dateKey) => {
+    if (!notes) return;
+    ['grammar', 'math', 'writing'].forEach(blockId => {
+      const text = notes[blockId];
+      if (text && text.length === 400) {
+        const fixed = recoverDailyLogText(dateKey, blockId, text.length);
+        if (fixed) { notes[blockId] = fixed; changed = true; }
+      }
+    });
+  };
+
+  (d.log || []).forEach(entry => fixEntry(entry.notes, entry.date));
+  if (d.today) fixEntry(d.today.notes, d.today.date);
+
+  if (changed) {
+    saveDaily(d);
+    if (typeof syncProgressNow === 'function') syncProgressNow();
+  }
+}
+
 // A new calendar day: archive whatever happened yesterday, then start fresh.
 function rolloverDaily(d) {
   const prev = d.today;
@@ -6950,7 +7000,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-20T17:34:29Z';
+const COSMO_BUILD = '2026-08-21T16:42:45Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -7149,6 +7199,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (!getApiKey()) {
     setTimeout(openSettings, 500);
   }
+
+  repairTruncatedDailyNotes(); // fix any daily notes cut short by the old 400-char bug
 
   updateCompanionVisibility();
 
