@@ -431,6 +431,26 @@
     flex-shrink: 0;
   }
 
+  /* Her Story */
+  .story-draft-view {
+    font-family: 'Georgia', 'Times New Roman', serif;
+    font-size: 0.95rem;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--bg);
+    border-radius: 12px;
+    padding: 16px 18px;
+    max-height: 420px;
+    overflow-y: auto;
+  }
+  .story-draft-meta {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    margin-top: 8px;
+  }
+
   /* Daily practice */
   .dp-empty { color: var(--text-light); font-size: 0.88rem; }
   .dp-ladder { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
@@ -921,6 +941,17 @@
     </div>
   </div>
 
+  <!-- Her Story -->
+  <div class="section-card">
+    <h2><span class="section-icon">&#x1F4D6;</span> Her Story</h2>
+    <p style="font-size:0.85rem;color:var(--text-light);margin-bottom:12px;">
+      The current draft, straight from her Story Draft box &mdash; read-only here, she does all the writing.
+    </p>
+    <div id="storyDraftBody">
+      <div class="dp-empty">No draft yet. Sync to load it.</div>
+    </div>
+  </div>
+
   <!-- IM Math Progress -->
   <div class="section-card">
     <h2><span class="section-icon">&#x1F4D0;</span> IM Math Progress</h2>
@@ -1086,6 +1117,7 @@ let currentAnalysisText = '';
 let transcripts = [];
 let selectedTranscriptIndex = -1;
 let studyTime = { totalSeconds: 0, days: {} };
+let storyDraft = '';
 let dailyData = null;      // { dayCount, streak, rung, today, log }
 let imData = null;         // { focus, progress }
 let curriculumData = null; // { blocks, grammar, im } — written by the student app
@@ -1310,6 +1342,12 @@ async function loadFromSync() {
     if (data.studyTime) {
       studyTime = data.studyTime;
       renderStudyTime();
+    }
+
+    // Her story draft (read-only, same deal)
+    if (data.storyDraft !== undefined) {
+      storyDraft = data.storyDraft;
+      renderStoryDraftSection();
     }
 
     // Daily practice + curriculum progress (read-only, same deal)
@@ -1610,6 +1648,7 @@ async function cloudPullParent() {
     if (!d) return;
     if (d.transcripts) { transcripts = d.transcripts; renderTranscriptList(); }
     if (d.studyTime) { studyTime = d.studyTime; renderStudyTime(); }
+    if (d.storyDraft !== undefined) { storyDraft = d.storyDraft; renderStoryDraftSection(); }
     // set every input BEFORE rendering — renderDailyPractice reads inputStats, so
     // assigning it afterwards left the typing panel blank until the next poll
     if (d.curriculum) curriculumData = d.curriculum;
@@ -1685,7 +1724,7 @@ document.addEventListener('visibilitychange', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-21T16:42:45Z';
+const COSMO_BUILD = '2026-08-24T20:38:42Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
@@ -1775,6 +1814,10 @@ function importSyncData() {
       if (data.studyTime) {
         studyTime = data.studyTime;
         renderStudyTime();
+      }
+      if (data.storyDraft !== undefined) {
+        storyDraft = data.storyDraft;
+        renderStoryDraftSection();
       }
       if (data.curriculum) curriculumData = data.curriculum;
       if (data.daily) { dailyData = data.daily; renderDailyPractice(); }
@@ -2218,6 +2261,20 @@ function renderStudyTime() {
     </div>`).join('');
 }
 
+function renderStoryDraftSection() {
+  const body = document.getElementById('storyDraftBody');
+  if (!body) return;
+  const text = (storyDraft || '').trim();
+  if (!text) {
+    body.innerHTML = '<div class="dp-empty">No draft yet. Sync to load it.</div>';
+    return;
+  }
+  const words = text.split(/\s+/).filter(Boolean).length;
+  body.innerHTML = `
+    <div class="story-draft-view">${escapeHtml(text)}</div>
+    <div class="story-draft-meta">${words} words</div>`;
+}
+
 // ========== SESSION MEMORIES ==========
 
 const MEMORY_MODE_LABELS = {
@@ -2638,6 +2695,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   updateCloudUI();
   if (CloudSync.enabled) cloudPullParent();
   renderStudyTime(); // empty state until a sync brings in real data
+  renderStoryDraftSection();
 
   // Setup upload zone
   setupUploadZone();
