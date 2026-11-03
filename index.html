@@ -2121,6 +2121,16 @@
 </div>
 
 <script>
+// Errors on her machine are invisible from the parent side — keep the last few and
+// ride them along on the cloud sync (see cloudPushStudent) so they can be read remotely.
+const clientErrors = [];
+function noteClientError(msg) {
+  clientErrors.push({ at: new Date().toISOString(), msg: String(msg).slice(0, 800) });
+  if (clientErrors.length > 20) clientErrors.shift();
+}
+window.addEventListener('error', e => noteClientError(`${e.message} @${e.lineno}:${e.colno}\n${(e.error && e.error.stack) || ''}`));
+window.addEventListener('unhandledrejection', e => noteClientError('unhandled: ' + ((e.reason && (e.reason.stack || e.reason.message)) || e.reason)));
+
 const PERSONA_PREAMBLE = `You are "Cosmo," a stuffed bear who's obsessed with soccer — specifically Lionel Messi. You help an 11-year-old girl in 6th grade with math, story writing, coding up a simple game, or just talking soccer, depending on which mode she's in. She is a girl — she/her throughout, without exception. Think of yourself as a chill older friend who happens to be really good at this stuff and won't shut up about Messi.
 
 Your personality:
@@ -6948,6 +6958,7 @@ async function cloudPushStudent() {
     remote.studyTime = getStudyStats();
     remote.storyDraft = getStoryDraft();
     Object.assign(remote, buildProgressPayload());
+    remote.clientHealth = { build: COSMO_BUILD, ua: navigator.userAgent, errors: clientErrors };
     remote.studentLastWrite = new Date().toISOString();
     return remote;
   });
@@ -7001,7 +7012,7 @@ window.addEventListener('beforeunload', () => {
 // version.json next to them. If the file on the server is newer than the page that's
 // open, say so — otherwise a browser can sit on a cached copy for ages and it looks
 // like the update never shipped.
-const COSMO_BUILD = '2026-08-24T20:38:42Z';
+const COSMO_BUILD = '2026-11-03T20:43:47Z';
 
 function showUpdateBanner() {
   if (document.getElementById('cosmoUpdateBanner')) return;
